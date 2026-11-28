@@ -6,12 +6,11 @@ export const CARD_H = 0.88;
 
 const W = 512;
 const H = Math.round((W * CARD_H) / CARD_W);
-const RED = '#9e1b1b';
-const INK = '#1b1814';
-const STOCK = '#ddd3bb';
-const GOLD = '#a8894a';
+const RED = '#c8102e';
+const INK = '#111111';
+const STOCK = '#fbfaf6';
+const BACK = '#b3122b';
 export const PIXEL_FONT = '"VT323", "Courier New", monospace';
-const SUIT_FONT = '"Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", serif';
 
 const cache = new Map();
 let anisotropy = 4;
@@ -31,40 +30,102 @@ function toTexture(c, srgb = true) {
   return t;
 }
 
-/** Eskimiş kart zemini: lekeler ve kenar aşınması */
-function base(ctx, fill) {
-  ctx.clearRect(0, 0, W, H);
+// --- Kumarhane kartı ------------------------------------------------------------
+// Standart poker boyu (63 × 88 mm), beyaz kart kâğıdı, klasik köşe yazısı,
+// geleneksel sembol dizilimi ve çift başlı resimli kartlar.
+const RADIUS = 26; // ~3 mm köşe yuvarlaması
+const INDEX_FONT = '"Times New Roman", "Liberation Serif", Georgia, serif';
+const COURT = { red: '#c8102e', blue: '#1d3c8f', yellow: '#f0b51e', skin: '#f6dcb6', ink: '#111111' };
+
+function cardShape(ctx) {
   ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, 30);
-  ctx.fillStyle = fill;
+  ctx.roundRect(2, 2, W - 4, H - 4, RADIUS);
+}
+
+/** Temiz beyaz kart kâğıdı, çok hafif doku ve ince kenar */
+function base(ctx) {
+  ctx.clearRect(0, 0, W, H);
+  cardShape(ctx);
+  ctx.fillStyle = STOCK;
   ctx.fill();
   ctx.save();
   ctx.clip();
-  for (let i = 0; i < 7; i++) {
-    const x = Math.random() * W;
-    const y = Math.random() * H;
-    const r = 20 + Math.random() * 90;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(110,80,40,.10)');
-    g.addColorStop(1, 'rgba(110,80,40,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  const img = ctx.getImageData(0, 0, W, H);
+  for (let i = 0; i < img.data.length; i += 4) {
+    if (!img.data[i + 3]) continue;
+    const n = (Math.random() - 0.5) * 6;
+    img.data[i] += n;
+    img.data[i + 1] += n;
+    img.data[i + 2] += n;
   }
-  const edge = ctx.createLinearGradient(0, 0, 0, H);
-  edge.addColorStop(0, 'rgba(60,40,20,.18)');
-  edge.addColorStop(0.08, 'rgba(60,40,20,0)');
-  edge.addColorStop(0.92, 'rgba(60,40,20,0)');
-  edge.addColorStop(1, 'rgba(60,40,20,.18)');
-  ctx.fillStyle = edge;
-  ctx.fillRect(0, 0, W, H);
+  ctx.putImageData(img, 0, 0);
   ctx.restore();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(40,30,20,.35)';
-  ctx.beginPath();
-  ctx.roundRect(5, 5, W - 10, H - 10, 29);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(0,0,0,.28)';
+  cardShape(ctx);
   ctx.stroke();
 }
 
+/** Sembolü vektör olarak çizer; (x, y) merkez, s yükseklik. */
+function suitPath(ctx, suit, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  if (suit === '♥') {
+    ctx.moveTo(0, 0.5);
+    ctx.bezierCurveTo(-0.14, 0.32, -0.5, 0.1, -0.5, -0.17);
+    ctx.bezierCurveTo(-0.5, -0.38, -0.34, -0.5, -0.24, -0.5);
+    ctx.bezierCurveTo(-0.1, -0.5, -0.02, -0.42, 0, -0.3);
+    ctx.bezierCurveTo(0.02, -0.42, 0.1, -0.5, 0.24, -0.5);
+    ctx.bezierCurveTo(0.34, -0.5, 0.5, -0.38, 0.5, -0.17);
+    ctx.bezierCurveTo(0.5, 0.1, 0.14, 0.32, 0, 0.5);
+  } else if (suit === '♦') {
+    ctx.moveTo(0, -0.5);
+    ctx.quadraticCurveTo(0.15, -0.2, 0.38, 0);
+    ctx.quadraticCurveTo(0.15, 0.2, 0, 0.5);
+    ctx.quadraticCurveTo(-0.15, 0.2, -0.38, 0);
+    ctx.quadraticCurveTo(-0.15, -0.2, 0, -0.5);
+  } else if (suit === '♠') {
+    ctx.moveTo(0, -0.5);
+    ctx.bezierCurveTo(0.14, -0.3, 0.5, -0.1, 0.5, 0.13);
+    ctx.bezierCurveTo(0.5, 0.31, 0.36, 0.4, 0.25, 0.4);
+    ctx.bezierCurveTo(0.14, 0.4, 0.06, 0.33, 0.03, 0.25);
+    ctx.quadraticCurveTo(0.06, 0.44, 0.2, 0.5);
+    ctx.lineTo(-0.2, 0.5);
+    ctx.quadraticCurveTo(-0.06, 0.44, -0.03, 0.25);
+    ctx.bezierCurveTo(-0.06, 0.33, -0.14, 0.4, -0.25, 0.4);
+    ctx.bezierCurveTo(-0.36, 0.4, -0.5, 0.31, -0.5, 0.13);
+    ctx.bezierCurveTo(-0.5, -0.1, -0.14, -0.3, 0, -0.5);
+  } else {
+    ctx.arc(0, -0.25, 0.22, 0, Math.PI * 2);
+    ctx.moveTo(-0.03, 0.07);
+    ctx.arc(-0.25, 0.07, 0.22, 0, Math.PI * 2);
+    ctx.moveTo(0.47, 0.07);
+    ctx.arc(0.25, 0.07, 0.22, 0, Math.PI * 2);
+    ctx.moveTo(-0.12, -0.08);
+    ctx.lineTo(0.12, -0.08);
+    ctx.lineTo(0.12, 0.12);
+    ctx.lineTo(-0.12, 0.12);
+    ctx.closePath();
+    ctx.moveTo(0.035, 0.1);
+    ctx.quadraticCurveTo(0.06, 0.43, 0.2, 0.5);
+    ctx.lineTo(-0.2, 0.5);
+    ctx.quadraticCurveTo(-0.06, 0.43, -0.035, 0.1);
+    ctx.closePath();
+  }
+  ctx.restore();
+}
+function pip(ctx, suit, x, y, s, flip = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.rotate(Math.PI);
+  suitPath(ctx, suit, 0, 0, s);
+  ctx.fill('nonzero');
+  ctx.restore();
+}
+
+// Gerçek kartlardaki dizilim: iki sütun (x 0/1), orta sütun (x .5); y 0 üst sıra, 1 alt sıra
 const PIPS = {
   2: [[.5, 0], [.5, 1]],
   3: [[.5, 0], [.5, .5], [.5, 1]],
@@ -77,13 +138,305 @@ const PIPS = {
   10: [[0, 0], [1, 0], [.5, 1 / 6], [0, 1 / 3], [1, 1 / 3], [0, 2 / 3], [1, 2 / 3], [.5, 5 / 6], [0, 1], [1, 1]],
 };
 
+/** Köşe yazısı: değer ve altında küçük sembol */
 function corner(ctx, rank, suit) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `${rank === '10' ? 118 : 136}px ${PIXEL_FONT}`;
-  ctx.fillText(rank, 66, 118);
-  ctx.font = `66px ${SUIT_FONT}`;
-  ctx.fillText(suit, 66, 186);
+  const ten = rank === '10';
+  ctx.font = `bold ${ten ? 92 : 108}px ${INDEX_FONT}`;
+  ctx.save();
+  ctx.translate(54, 0);
+  if (ten) ctx.scale(0.7, 1);
+  ctx.fillText(rank, 0, 100);
+  ctx.restore();
+  pip(ctx, suit, 54, 140, 52);
+}
+
+/** Resimli kartın yarım figürü (üst yarı); alt yarı bunun 180° dönmüşüdür. */
+function courtHalf(ctx, rank, suit, color, w, h) {
+  const { red, blue, yellow, skin, ink } = COURT;
+  const cx = w / 2;
+  const main = suit === '♥' || suit === '♦' ? red : blue;
+  const alt = main === red ? blue : red;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = ink;
+  ctx.lineJoin = 'round';
+  const shape = (fill, draw) => {
+    ctx.beginPath();
+    draw();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  // Gövde / kaftan
+  shape(main, () => {
+    ctx.moveTo(cx - 150, h);
+    ctx.lineTo(cx - 140, h * 0.62);
+    ctx.quadraticCurveTo(cx - 110, h * 0.5, cx - 46, h * 0.47);
+    ctx.lineTo(cx + 46, h * 0.47);
+    ctx.quadraticCurveTo(cx + 110, h * 0.5, cx + 140, h * 0.62);
+    ctx.lineTo(cx + 150, h);
+    ctx.closePath();
+  });
+  // Yaka ve göğüs şeritleri
+  shape(yellow, () => {
+    ctx.moveTo(cx - 50, h * 0.47);
+    ctx.lineTo(cx + 50, h * 0.47);
+    ctx.lineTo(cx + 24, h * 0.66);
+    ctx.lineTo(cx - 24, h * 0.66);
+    ctx.closePath();
+  });
+  shape(alt, () => {
+    ctx.moveTo(cx - 24, h * 0.66);
+    ctx.lineTo(cx + 24, h * 0.66);
+    ctx.lineTo(cx + 34, h);
+    ctx.lineTo(cx - 34, h);
+    ctx.closePath();
+  });
+  for (let i = 0; i < 4; i++) {
+    const y = h * (0.72 + i * 0.07);
+    ctx.beginPath();
+    ctx.moveTo(cx - 28 - i * 2, y);
+    ctx.lineTo(cx + 28 + i * 2, y);
+    ctx.stroke();
+  }
+  shape(yellow, () => {
+    ctx.moveTo(cx - 140, h * 0.62);
+    ctx.lineTo(cx - 128, h * 0.74);
+    ctx.lineTo(cx - 70, h * 0.6);
+    ctx.lineTo(cx - 46, h * 0.47);
+    ctx.quadraticCurveTo(cx - 110, h * 0.5, cx - 140, h * 0.62);
+  });
+  shape(yellow, () => {
+    ctx.moveTo(cx + 140, h * 0.62);
+    ctx.lineTo(cx + 128, h * 0.74);
+    ctx.lineTo(cx + 70, h * 0.6);
+    ctx.lineTo(cx + 46, h * 0.47);
+    ctx.quadraticCurveTo(cx + 110, h * 0.5, cx + 140, h * 0.62);
+  });
+  // Kaftan desen noktaları
+  ctx.fillStyle = yellow;
+  for (const [dx, dy] of [[-100, 0.8], [-80, 0.92], [-118, 0.9], [100, 0.8], [80, 0.92], [118, 0.9]]) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, h * dy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Elindeki nesne
+  ctx.lineWidth = 5;
+  if (rank === 'K') {
+    // kılıç
+    ctx.strokeStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(cx + 96, h * 0.98);
+    ctx.lineTo(cx + 118, h * 0.12);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    shape('#d9d9d9', () => {
+      ctx.moveTo(cx + 112, h * 0.14);
+      ctx.lineTo(cx + 118, h * 0.06);
+      ctx.lineTo(cx + 124, h * 0.14);
+      ctx.lineTo(cx + 104, h * 0.86);
+      ctx.lineTo(cx + 96, h * 0.86);
+      ctx.closePath();
+    });
+    shape(yellow, () => ctx.rect(cx + 78, h * 0.85, 46, 10));
+  } else if (rank === 'Q') {
+    // çiçek
+    ctx.strokeStyle = '#2f6b2f';
+    ctx.beginPath();
+    ctx.moveTo(cx - 70, h * 0.78);
+    ctx.quadraticCurveTo(cx - 98, h * 0.55, cx - 104, h * 0.4);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = ink;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      shape(red, () => ctx.arc(cx - 104 + Math.cos(a) * 12, h * 0.36 + Math.sin(a) * 12, 10, 0, Math.PI * 2));
+    }
+    shape(yellow, () => ctx.arc(cx - 104, h * 0.36, 8, 0, Math.PI * 2));
+  } else {
+    // vale: uzun asa / yaprak
+    ctx.strokeStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(cx - 96, h * 0.98);
+    ctx.lineTo(cx - 112, h * 0.18);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    shape(yellow, () => {
+      ctx.moveTo(cx - 112, h * 0.04);
+      ctx.quadraticCurveTo(cx - 140, h * 0.16, cx - 112, h * 0.26);
+      ctx.quadraticCurveTo(cx - 84, h * 0.16, cx - 112, h * 0.04);
+    });
+  }
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = ink;
+
+  // Boyun ve baş
+  shape(skin, () => ctx.rect(cx - 16, h * 0.4, 32, h * 0.08));
+  const hy = h * 0.31;
+  // saç (arkada)
+  if (rank === 'Q') {
+    shape(yellow, () => {
+      ctx.moveTo(cx - 48, h * 0.18);
+      ctx.quadraticCurveTo(cx - 70, h * 0.36, cx - 54, h * 0.5);
+      ctx.lineTo(cx + 54, h * 0.5);
+      ctx.quadraticCurveTo(cx + 70, h * 0.36, cx + 48, h * 0.18);
+      ctx.closePath();
+    });
+  } else if (rank === 'J') {
+    shape(yellow, () => {
+      ctx.moveTo(cx - 44, h * 0.2);
+      ctx.quadraticCurveTo(cx - 58, h * 0.34, cx - 46, h * 0.42);
+      ctx.lineTo(cx + 46, h * 0.42);
+      ctx.quadraticCurveTo(cx + 58, h * 0.34, cx + 44, h * 0.2);
+      ctx.closePath();
+    });
+  }
+  shape(skin, () => ctx.ellipse(cx, hy, 38, 46, 0, 0, Math.PI * 2));
+  // yüz
+  ctx.fillStyle = ink;
+  for (const dx of [-14, 14]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + dx, hy - 6, 5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, hy - 16);
+  ctx.lineTo(cx - 6, hy - 14);
+  ctx.moveTo(cx + 24, hy - 16);
+  ctx.lineTo(cx + 6, hy - 14);
+  ctx.moveTo(cx, hy - 6);
+  ctx.lineTo(cx - 5, hy + 10);
+  ctx.lineTo(cx + 2, hy + 12);
+  ctx.stroke();
+  ctx.strokeStyle = red;
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, hy + 24);
+  ctx.quadraticCurveTo(cx, hy + 29, cx + 10, hy + 24);
+  ctx.stroke();
+  ctx.strokeStyle = ink;
+  if (rank === 'K') {
+    // bıyık ve sakal
+    shape(yellow, () => {
+      ctx.moveTo(cx - 36, hy + 6);
+      ctx.quadraticCurveTo(cx - 34, hy + 62, cx, hy + 66);
+      ctx.quadraticCurveTo(cx + 34, hy + 62, cx + 36, hy + 6);
+      ctx.quadraticCurveTo(cx + 20, hy + 30, cx + 10, hy + 22);
+      ctx.lineTo(cx - 10, hy + 22);
+      ctx.quadraticCurveTo(cx - 20, hy + 30, cx - 36, hy + 6);
+    });
+    ctx.beginPath();
+    for (const dx of [-16, 0, 16]) {
+      ctx.moveTo(cx + dx, hy + 36);
+      ctx.lineTo(cx + dx * 0.7, hy + 58);
+    }
+    ctx.stroke();
+  }
+
+  // Taç ya da şapka
+  if (rank === 'J') {
+    shape(alt, () => {
+      ctx.moveTo(cx - 50, h * 0.22);
+      ctx.quadraticCurveTo(cx - 40, h * 0.06, cx, h * 0.05);
+      ctx.quadraticCurveTo(cx + 46, h * 0.06, cx + 54, h * 0.22);
+      ctx.closePath();
+    });
+    shape(yellow, () => ctx.rect(cx - 52, h * 0.2, 106, 12));
+    shape(main, () => {
+      ctx.moveTo(cx + 30, h * 0.1);
+      ctx.quadraticCurveTo(cx + 90, h * 0.0, cx + 96, h * 0.16);
+      ctx.quadraticCurveTo(cx + 70, h * 0.1, cx + 36, h * 0.16);
+      ctx.closePath();
+    });
+  } else {
+    const top = h * 0.03;
+    const bot = h * 0.21;
+    shape(yellow, () => {
+      ctx.moveTo(cx - 44, bot);
+      ctx.lineTo(cx - 48, top + 20);
+      ctx.lineTo(cx - 26, top + 40);
+      ctx.lineTo(cx - 14, top);
+      ctx.lineTo(cx, top + 34);
+      ctx.lineTo(cx + 14, top);
+      ctx.lineTo(cx + 26, top + 40);
+      ctx.lineTo(cx + 48, top + 20);
+      ctx.lineTo(cx + 44, bot);
+      ctx.closePath();
+    });
+    shape(main, () => ctx.rect(cx - 44, bot - 14, 88, 14));
+    for (const dx of [-24, 0, 24]) shape(dx ? alt : main, () => ctx.arc(cx + dx, bot - 7, 5, 0, Math.PI * 2));
+    for (const dx of [-14, 14]) shape(red, () => ctx.arc(cx + dx, top, 5, 0, Math.PI * 2));
+  }
+
+  // Figürün yanında küçük sembol (gerçek kartlarda olduğu gibi)
+  ctx.fillStyle = color;
+  pip(ctx, suit, rank === 'K' ? 54 : w - 54, 46, 52);
+}
+
+function courtCard(ctx, rank, suit, color) {
+  const fx = 100, fy = 74, fw = W - fx * 2, fh = H - fy * 2;
+  const half = canvas(fw, Math.ceil(fh / 2));
+  courtHalf(half.getContext('2d'), rank, suit, color, fw, half.height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(fx, fy, fw, fh);
+  ctx.clip();
+  ctx.drawImage(half, fx, fy);
+  ctx.translate(W, H);
+  ctx.rotate(Math.PI);
+  ctx.drawImage(half, fx, fy);
+  ctx.restore();
+  // ortadaki çapraz ayırma çizgisi
+  ctx.strokeStyle = COURT.ink;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(fx, H / 2 + 22);
+  ctx.lineTo(fx + fw, H / 2 - 22);
+  ctx.stroke();
+  // çerçeve: dışta suit rengi, içte siyah ince çizgi
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(fx, fy, fw, fh);
+  ctx.strokeStyle = COURT.ink;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(fx + 5, fy + 5, fw - 10, fh - 10);
+}
+
+/** Maça ası: büyük, süslü sembol */
+function aceOfSpades(ctx) {
+  const cx = W / 2, cy = H / 2;
+  ctx.fillStyle = COURT.ink;
+  pip(ctx, '♠', cx, cy, 300);
+  ctx.strokeStyle = COURT.ink;
+  ctx.lineWidth = 3;
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (const r of [196, 206]) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.86, r, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // simetrik kıvrımlar
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(sx * 60, sy * 200);
+    ctx.bezierCurveTo(sx * 120, sy * 220, sx * 170, sy * 170, sx * 150, sy * 120);
+    ctx.bezierCurveTo(sx * 140, sy * 100, sx * 115, sy * 110, sx * 122, sy * 130);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // içte beyaz ince kontur
+  ctx.strokeStyle = STOCK;
+  ctx.lineWidth = 4;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(0.86, 0.86);
+  suitPath(ctx, '♠', 0, 0, 300);
+  ctx.restore();
+  ctx.stroke();
 }
 
 export function frontTexture(card) {
@@ -91,7 +444,7 @@ export function frontTexture(card) {
   if (cache.has(key)) return cache.get(key);
   const c = canvas();
   const ctx = c.getContext('2d');
-  base(ctx, STOCK);
+  base(ctx);
   const color = isRed(card.suit) ? RED : INK;
   ctx.fillStyle = color;
 
@@ -102,35 +455,19 @@ export function frontTexture(card) {
   corner(ctx, card.rank, card.suit);
   ctx.restore();
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
   const n = Number(card.rank);
   if (card.rank === 'A') {
-    ctx.font = `300px ${SUIT_FONT}`;
-    ctx.fillText(card.suit, W / 2, H / 2 + 10);
+    if (card.suit === '♠') aceOfSpades(ctx);
+    else pip(ctx, card.suit, W / 2, H / 2, 150);
   } else if (n >= 2 && n <= 10) {
-    const x0 = 165, x1 = W - 165, y0 = 160, y1 = H - 160;
-    ctx.font = `${n >= 9 ? 90 : 102}px ${SUIT_FONT}`;
+    const x0 = W * 0.3, x1 = W * 0.7, y0 = H * 0.18, y1 = H * 0.82;
+    const s = 96;
     for (const [px, py] of PIPS[n]) {
-      const x = x0 + (x1 - x0) * px;
-      const y = y0 + (y1 - y0) * py;
-      ctx.save();
-      ctx.translate(x, y);
-      if (py > 0.5) ctx.rotate(Math.PI);
-      ctx.fillText(card.suit, 0, 6);
-      ctx.restore();
+      pip(ctx, card.suit, x0 + (x1 - x0) * px, y0 + (y1 - y0) * py, s, py > 0.5);
     }
   } else {
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.roundRect(125, 140, W - 250, H - 280, 14);
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = `300px ${PIXEL_FONT}`;
-    ctx.fillText(card.rank, W / 2, H / 2 - 40);
-    ctx.font = `110px ${SUIT_FONT}`;
-    ctx.fillText(card.suit, W / 2, H / 2 + 135);
+    courtCard(ctx, card.rank, card.suit, color);
   }
 
   const tex = toTexture(c);
@@ -138,40 +475,103 @@ export function frontTexture(card) {
   return tex;
 }
 
+/** Kumarhane arka yüzü: beyaz kenar, ince süslü kırmızı desen, ortada madalyon */
 export function backTexture() {
   if (cache.has('back')) return cache.get('back');
   const c = canvas();
   const ctx = c.getContext('2d');
-  base(ctx, STOCK);
-  ctx.beginPath();
-  ctx.roundRect(26, 26, W - 52, H - 52, 18);
-  ctx.fillStyle = '#5a1414';
-  ctx.fill();
+  base(ctx);
+  const m = 24;
+  const fx = m, fy = m, fw = W - m * 2, fh = H - m * 2;
   ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(fx, fy, fw, fh, 8);
+  ctx.fillStyle = BACK;
+  ctx.fill();
   ctx.clip();
-  ctx.strokeStyle = 'rgba(168,137,74,.45)';
-  ctx.lineWidth = 3;
-  const s = 40;
+  // ince çapraz kafes
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.lineWidth = 1.5;
+  const s = 22;
   for (let i = -H; i < W + H; i += s) {
     ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(i, H); ctx.lineTo(i + H, 0); ctx.stroke();
   }
+  // kafes içinde küçük rozetler
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (let y = fy; y < fy + fh + s; y += s) {
+    for (let x = fx; x < fx + fw + s; x += s) {
+      const ox = ((Math.round((y - fy) / s) % 2) * s) / 2;
+      ctx.beginPath();
+      ctx.arc(x + ox, y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.restore();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 6;
+
+  // iç çift çerçeve
+  ctx.strokeStyle = STOCK;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(46, 46, W - 92, H - 92, 10);
+  ctx.roundRect(fx + 12, fy + 12, fw - 24, fh - 24, 6);
   ctx.stroke();
-  ctx.fillStyle = '#5a1414';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.ellipse(W / 2, H / 2, 105, 105, 0, 0, Math.PI * 2);
+  ctx.roundRect(fx + 20, fy + 20, fw - 40, fh - 40, 4);
+  ctx.stroke();
+
+  // köşe süsleri
+  ctx.lineWidth = 3;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    ctx.save();
+    ctx.translate(W / 2 + sx * (fw / 2 - 62), H / 2 + sy * (fh / 2 - 62));
+    ctx.scale(sx, sy);
+    ctx.fillStyle = BACK;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = STOCK;
+    suitPath(ctx, '♦', 0, 0, 24);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-20, 22); ctx.quadraticCurveTo(-30, 40, -10, 48);
+    ctx.moveTo(22, -20); ctx.quadraticCurveTo(40, -30, 48, -10);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ortada madalyon
+  const cx = W / 2, cy = H / 2;
+  ctx.fillStyle = BACK;
+  ctx.strokeStyle = STOCK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 108, 136, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = GOLD;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `150px ${PIXEL_FONT}`;
-  ctx.fillText('CC', W / 2, H / 2 + 4);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 96, 124, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // yapraklar
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * 64, cy + Math.sin(a) * 82);
+    ctx.rotate(a + Math.PI / 2);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 38, 48, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = BACK;
+  for (const [x, y, flip] of [[cx, cy - 18, false], [cx, cy + 18, true]]) pip(ctx, '♠', x, y, 30, flip);
+
   const tex = toTexture(c);
   cache.set('back', tex);
   return tex;

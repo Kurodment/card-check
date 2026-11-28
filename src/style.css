@@ -140,16 +140,17 @@ kbd {
   width: 2.5em;
   height: 3.5em;
   padding: 0.2em 0.3em;
-  border-radius: 0.25em;
-  background: #ddd3bb;
-  color: #1b1814;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
-  font-family: var(--pixel);
+  border-radius: 0.17em;
+  background: #fbfaf6;
+  color: #111;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.5);
+  font-family: 'Times New Roman', Georgia, serif;
+  font-weight: 700;
   line-height: 1;
   vertical-align: middle;
 }
-.pcard.is-red { color: #9e1b1b; }
-.pcard__r { font-size: 1.35em; }
+.pcard.is-red { color: #c8102e; }
+.pcard__r { font-size: 1.15em; letter-spacing: -0.04em; }
 .pcard__s { font-family: 'Segoe UI Symbol', serif; font-size: 1.2em; align-self: flex-end; }
 .pcard--lg { font-size: 2.2rem; }
 
