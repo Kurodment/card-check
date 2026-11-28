@@ -74,6 +74,7 @@ const always = [];
 const schoolSrc = readFileSync(new URL('../src/pages/school.js', import.meta.url), 'utf8');
 for (const m of schoolSrc.matchAll(/say\(\s*'((?:[^'\\]|\\.)*)'/g)) always.push(m[1].replace(/\\'/g, "'"));
 for (const s of STATIONS.filter((x) => x.num)) {
+  always.push(`Yarım kalan bir dersin var: **${s.num}: ${s.title}**. Kaldığın yerden devam edebilirsin.`);
   always.push(`Bitti. Sıradaki durak **${s.num}: ${s.title}**. Ya da istediğin yere geç.`);
 }
 always.push('Bütün dersleri bitirdin. Şimdi antrenman masasında hızlan.');

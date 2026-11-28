@@ -262,9 +262,10 @@ export async function createTable(container, opts = {}) {
 
   // --- Tween ---------------------------------------------------------------
   const tweens = [];
+  let instant = false; // kaldığı yerden devam ederken animasyonları atla
   const tween = (duration, onUpdate, fn = ease.outCubic) =>
     new Promise((resolve) => {
-      if (duration <= 0) { onUpdate(1); resolve(); return; }
+      if (duration <= 0 || instant) { onUpdate(1); resolve(); return; }
       tweens.push({ t: 0, d: duration, onUpdate, fn, resolve });
     });
 
@@ -551,6 +552,7 @@ export async function createTable(container, opts = {}) {
     get cards() { return cards; },
     get cardCount() { return cards.size; },
     set speed(s) { speedScale = s; },
+    set instant(on) { instant = on; },
     set onPick(fn) { pickHandler = fn; },
     set onHover(fn) { hoverHandler = fn; },
     set pickCards(on) { cardPick = on; },
@@ -560,6 +562,6 @@ export async function createTable(container, opts = {}) {
     unpickable(obj) { pickables.delete(obj); },
     onUpdate: (fn) => updaters.add(fn),
     set onResize(fn) { onResize = fn; resize(); },
-    wait: (s) => new Promise((r) => setTimeout(r, (reducedMotion() ? Math.min(s, 0.2) : s) * 1000)),
+    wait: (s) => new Promise((r) => setTimeout(r, instant ? 0 : (reducedMotion() ? Math.min(s, 0.2) : s) * 1000)),
   };
 }

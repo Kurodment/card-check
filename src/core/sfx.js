@@ -56,7 +56,7 @@ if (hasWindow) {
   });
 }
 
-const ready = () => ctx && ctx.state === 'running' && settings.get('sfxOn');
+const ready = () => ctx && ctx.state === 'running' && settings.get('sfxOn') && !sfx.muted;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 function burst({ type = 'bandpass', freq = 2000, freqTo, q = 1, gain = 0.4, attack = 0.003, dur = 0.1, delay = 0, rate = 1 }) {
@@ -97,6 +97,8 @@ function tone({ type = 'sine', freq = 440, freqTo, gain = 0.1, attack = 0.01, du
 let chipClock = 0;
 
 export const sfx = {
+  /** Geçici susturma (ör. ders hızla ileri sarılırken) */
+  muted: false,
   /** Kartın keçe üzerinde kayması */
   slide(soft = false) {
     if (!ready()) return;

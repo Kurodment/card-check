@@ -101,9 +101,16 @@ function openPanel(s) {
   $('panel-desc').textContent = s.desc;
   $('panel-learn').innerHTML = (s.learn ?? []).map((l) => `<li>${l}</li>`).join('');
   $('panel-meta').textContent = s.mins ? `Yaklaşık ${s.mins} dakika${done ? '. Bu dersi bitirdin.' : '.'}` : '';
-  $('panel-go').textContent = s.href ? 'Aç' : done ? 'Tekrar oyna' : 'Başla';
+  const half = resumeFor(s);
+  if (half) $('panel-meta').textContent += ' Bu dersi yarıda bıraktın.';
+  $('panel-go').textContent = s.href ? 'Aç' : half ? 'Kaldığın yerden devam et' : done ? 'Tekrar oyna' : 'Başla';
+  $('panel-restart').hidden = !half;
   panel.hidden = false;
   $('panel-go').focus({ preventScroll: true });
+}
+function resumeFor(s) {
+  const r = progress.resume();
+  return r && r.id === s.id && r.step > 1 ? r.step : 0;
 }
 function closePanel() {
   panel.hidden = true;
@@ -115,7 +122,14 @@ $('panel-go').addEventListener('click', () => {
   if (!s) return;
   closePanel();
   if (s.href) location.href = s.href;
-  else startLesson(s);
+  else startLesson(s, resumeFor(s));
+});
+$('panel-restart').addEventListener('click', () => {
+  const s = panelStation;
+  if (!s) return;
+  closePanel();
+  progress.clearResume();
+  startLesson(s);
 });
 
 // Klavye ile erişilebilir liste (sayfanın altında)
@@ -147,7 +161,7 @@ async function setStationsVisible(on) {
   );
 }
 
-async function startLesson(s) {
+async function startLesson(s, resumeStep = 0) {
   stopTalk();
   mode = 'lesson';
   if (hovered) lift(hovered, false);
@@ -159,6 +173,8 @@ async function startLesson(s) {
   const aspect = $('stage').clientWidth / $('stage').clientHeight;
   await Promise.all([setStationsVisible(false), T.moveCamera(narrowLesson(aspect), 1.0)]);
   lesson = new Lesson(T, dom);
+  lesson.onStep = (n) => progress.saveResume(s.id, n);
+  if (resumeStep) lesson.resume(resumeStep);
   let finished = false;
   try {
     await MODULES[s.id].run(lesson, T);
@@ -168,7 +184,10 @@ async function startLesson(s) {
   }
   lesson.abort();
   lesson = null;
-  if (finished) progress.done(s.id);
+  if (finished) {
+    progress.done(s.id);
+    progress.clearResume();
+  }
   await backToHub(finished ? s : null);
 }
 
@@ -236,6 +255,14 @@ async function sit() {
       await L.say('Hiç kart tutmadıysan **1 numaradan** başla. Biraz biliyorsan istediğin yerden.');
     } else {
       await L.say('Yine geldin. Kaldığın yerden devam et; bitirdiğin dersler ✓ ile işaretli.');
+    }
+    const r = progress.resume();
+    const half = r && r.step > 1 && stations.find((x) => x.id === r.id && x.num);
+    if (half) {
+      await L.say(`Yarım kalan bir dersin var: **${half.num}: ${half.title}**. Kaldığın yerden devam edebilirsin.`);
+      L.hide();
+      openPanel(half);
+      return;
     }
   } catch {}
   L.hide();

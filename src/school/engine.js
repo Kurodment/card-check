@@ -46,6 +46,44 @@ export class Lesson {
     this.aborted = false;
     this.pending = new Set();
     this.speaker = 'KRUPİYE';
+    this.step = 0; // dersin kaçıncı adımında olduğumuz
+    this.resumeAt = 0; // bu adıma kadar hızla ileri sar
+    this.onStep = null;
+    this._depth = 0;
+    this._skip = false;
+  }
+
+  /** Dersi n. adımdan devam ettir: önceki adımlar sessiz ve animasyonsuz geçilir. */
+  resume(n) {
+    this.resumeAt = n;
+    if (n > 1) this._skipping(true);
+  }
+
+  _skipping(on) {
+    if (this._skip === on) return;
+    this._skip = on;
+    this.T.instant = on;
+    sfx.muted = on;
+  }
+
+  /** Bir ders adımına gir. Atlanacaksa true döner. */
+  _enter() {
+    this.check();
+    if (this._depth > 0) return false;
+    this.step++;
+    const skip = this.step < this.resumeAt;
+    this._skipping(skip);
+    if (!skip) this.onStep?.(this.step);
+    return skip;
+  }
+
+  async _nested(fn) {
+    this._depth++;
+    try {
+      return await fn();
+    } finally {
+      this._depth--;
+    }
   }
 
   _guard(executor) {
@@ -67,6 +105,7 @@ export class Lesson {
       p.reject(new Abort());
     }
     this.pending.clear();
+    this._skipping(false);
     voice.stop();
     this.dom.dialog.hidden = true;
     this.T.onPick = null;
@@ -79,6 +118,7 @@ export class Lesson {
 
   async wait(s) {
     this.check();
+    if (this._skip) return;
     await this.T.wait(s);
     this.check();
   }
@@ -156,7 +196,7 @@ export class Lesson {
 
   /** Metni yaz ve oyuncunun devam etmesini bekle. */
   async say(text, who) {
-    this.check();
+    if (this._enter()) return;
     await this._type(text, who);
     await this._continue();
     this.check();
@@ -164,7 +204,7 @@ export class Lesson {
 
   /** Metni yaz, bekleme (ardından bir görev gelir). */
   async show(text, who) {
-    this.check();
+    if (this._enter()) return;
     await this._type(text, who);
   }
 
@@ -194,7 +234,12 @@ export class Lesson {
   }
 
   /** Seçimli soru. options: [{ label, correct, why }] — doğru bulunana kadar sürer. */
-  async ask(question, options, { praise = 'Doğru.', quiet = false } = {}) {
+  async ask(question, options, opts = {}) {
+    if (this._enter()) return true;
+    return this._nested(() => this._ask(question, options, opts));
+  }
+
+  async _ask(question, options, { praise = 'Doğru.', quiet = false } = {}) {
     await this.show(question);
     const buttons = this._buttons(options.map((o) => o.label));
     buttons[0]?.focus({ preventScroll: true });
@@ -234,6 +279,11 @@ export class Lesson {
 
   /** Doğru/yanlışı olmayan seçim. Seçilen indeksi döndürür. */
   async choose(question, labels) {
+    if (this._enter()) return 0;
+    return this._nested(() => this._choose(question, labels));
+  }
+
+  async _choose(question, labels) {
     await this.show(question);
     const buttons = this._buttons(labels);
     buttons[0]?.focus({ preventScroll: true });
@@ -249,7 +299,17 @@ export class Lesson {
   }
 
   /** Masadaki kartlardan birini tıklat. test(card) doğruysa biter. */
-  async pick(question, test, wrong = () => 'Bu değil. Bir daha bak.') {
+  async pick(question, test, wrong) {
+    if (this._enter()) {
+      const all = [...this.T.cards];
+      const m = all.find((x) => test(x.userData.card)) ?? all[0];
+      if (m) this.T.highlight(m, true);
+      return m;
+    }
+    return this._nested(() => this._pick(question, test, wrong));
+  }
+
+  async _pick(question, test, wrong = () => 'Bu değil. Bir daha bak.') {
     await this.show(question);
     this.dom.note.hidden = true;
     this.T.pickCards = true;

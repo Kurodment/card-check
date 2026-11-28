@@ -57,6 +57,7 @@ export const STATIONS = [
 ];
 
 const PROGRESS_KEY = 'cardcheck.progress.v1';
+const RESUME_KEY = 'cardcheck.resume.v1';
 export const progress = {
   load() {
     try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch { return {}; }
@@ -65,6 +66,16 @@ export const progress = {
     const p = { ...this.load(), [id]: true };
     try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch {}
     return p;
+  },
+  /** Yarım kalan ders: { id, step } */
+  resume() {
+    try { return JSON.parse(localStorage.getItem(RESUME_KEY)) || null; } catch { return null; }
+  },
+  saveResume(id, step) {
+    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ id, step })); } catch {}
+  },
+  clearResume() {
+    try { localStorage.removeItem(RESUME_KEY); } catch {}
   },
 };
 
