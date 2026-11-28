@@ -11,9 +11,12 @@ const hud = $('stage-hud');
 const fmtSec = (s) => `${s.toFixed(1).replace('.', ',')} sn`;
 
 const table = await createTable($('stage'), {
-  camera: [0, 5.7, 4.4],
-  target: [0, 0, 0.35],
-  print: ['ANTRENMAN MASASI', 'ACELE ETME • ÖNCE DOĞRU, SONRA HIZLI'],
+  camera: [0, 3.9, 3.6],
+  target: [0, 0, 0.3],
+  shoe: true,
+  print: ['ANTRENMAN MASASI', 'ÖNCE DOĞRU, SONRA HIZLI'],
+  printZ: -1.15,
+  sign: 'SAY. SUS. KAZAN.',
 });
 const { THREE, scene } = table;
 
@@ -26,12 +29,11 @@ const slot = (i) => [(i % COLS - (COLS - 1) / 2) * 0.74, undefined, -0.15 + Math
 const DECK_H = 0.085;
 const tray = new THREE.Group();
 {
-  const glass = new THREE.MeshStandardMaterial({ color: 0xbfd8d2, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false });
   const brass = new THREE.MeshStandardMaterial({ color: 0xc8a45c, metalness: 0.8, roughness: 0.35 });
   const w = 0.8, d = 0.95, h = DECK_H * 6 + 0.04;
-  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glass);
-  box.position.y = h / 2;
-  tray.add(box);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.02, h, 0.02), brass);
+  post.position.set(w / 2 - 0.01, h / 2, d / 2 + 0.006);
+  tray.add(post);
   const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.03, d + 0.06), brass);
   base.position.y = 0.015;
   base.castShadow = true;
@@ -53,7 +55,7 @@ const tray = new THREE.Group();
   const edge = new THREE.CanvasTexture(c);
   edge.colorSpace = THREE.SRGBColorSpace;
   edge.wrapT = THREE.RepeatWrapping;
-  const stackMat = new THREE.MeshStandardMaterial({ map: edge, roughness: 0.8 });
+  const stackMat = new THREE.MeshStandardMaterial({ map: edge, emissiveMap: edge, emissive: 0x6a6458, roughness: 0.8 });
   const stack = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, 1, d - 0.2), stackMat);
   stack.castShadow = true;
   stack.name = 'stack';
@@ -73,9 +75,9 @@ const tray = new THREE.Group();
 }
 
 // Kamera: gerçek sayım modunda ıskarta kutusunu yandan gör
-const TOP_VIEW = { pos: [0, 5.7, 4.4], look: [0, 0, 0.35] };
-const CLOSE_VIEW = { pos: [0, 3.4, 2.6], look: [0, 0, 0.3] };
-const SIDE_VIEW = { pos: [1.3, 2.3, 4.8], look: [-0.2, 0.4, 0.2] };
+const TOP_VIEW = { pos: [0, 3.9, 3.6], look: [0, 0, 0.3] };
+const CLOSE_VIEW = { pos: [0, 2.3, 2.1], look: [0, 0, 0.3] };
+const SIDE_VIEW = { pos: [1.2, 1.9, 3.7], look: [-0.2, 0.4, 0.2] };
 function moveCamera(view) {
   const p0 = table.camera.position.clone();
   const l0 = table.lookAt.clone();

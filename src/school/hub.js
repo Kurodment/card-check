@@ -1,0 +1,224 @@
+import { labelTexture, PIXEL_FONT } from '../three/cardTextures.js';
+import { C } from './engine.js';
+
+export const STATIONS = [
+  {
+    id: 'deste',
+    num: 1,
+    title: 'Kartları tanı',
+    desc: 'Hiç iskambil tutmadıysan buradan başla.',
+    learn: ['Takımlar ve renkler', 'Sayı kartları, resimli kartlar ve as', 'Kartın köşesini okumak'],
+    mins: 5,
+  },
+  {
+    id: 'blackjack',
+    num: 2,
+    title: 'Blackjack kuralları',
+    desc: '21\'in mantığı ve masadaki hamlelerin.',
+    learn: ['Kart değerleri ve yumuşak eller', 'Kart çek, dur, double, split', 'Krupiyenin sabit kuralı', 'Kendi oynadığın 3 el'],
+    mins: 8,
+  },
+  {
+    id: 'sayim',
+    num: 3,
+    title: 'Kart sayma',
+    desc: 'Hi-Lo ile destenin ne zaman senden yana olduğunu anla.',
+    learn: ['+1, 0, −1 grupları', 'Akan sayım', 'Sayıma göre bahis', 'Gerçek sayım'],
+    mins: 8,
+  },
+  {
+    id: 'strateji',
+    num: 4,
+    title: 'Temel strateji',
+    desc: 'Her eli matematiğe göre doğru oyna.',
+    learn: ['Krupiyenin zayıf ve güçlü kartları', 'Beş altın kural', '8 ellik karar alıştırması'],
+    mins: 6,
+  },
+  {
+    id: 'poker',
+    num: 5,
+    title: 'Poker temelleri',
+    desc: 'Texas Hold\'em\'in akışı ve el sıralaması.',
+    learn: ['Kapalı ve ortak kartlar', 'Bahis turları', 'Yüksek karttan royal floşa 10 el'],
+    mins: 6,
+  },
+  { id: 'antrenman', title: 'Antrenman masası', desc: 'Sayım hızını ölç: deste sayımı, gerçek sayım, hızlı kart.', href: './antrenman.html' },
+  { id: 'kitap', title: 'El kitabı', desc: 'Hi-Lo\'nun yazılı hali: strateji tablosu, sapmalar, bahis aralığı.', href: './hi-lo.html' },
+];
+
+const PROGRESS_KEY = 'cardcheck.progress.v1';
+export const progress = {
+  load() {
+    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch { return {}; }
+  },
+  done(id) {
+    const p = { ...this.load(), [id]: true };
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch {}
+    return p;
+  },
+};
+
+function box(T, [w, h, d], color, topMap) {
+  const { THREE } = T;
+  const side = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+  const mats = [side, side, topMap ? new THREE.MeshStandardMaterial({ map: topMap, roughness: 0.8 }) : side, side, side, side];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  m.position.y = h / 2;
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+function card(T, str, faceUp, [x, y, z], yaw = 0) {
+  const m = T.makeCard(C(str), faceUp);
+  m.position.set(x, y, z);
+  m.rotation.y = yaw;
+  return m;
+}
+
+const BUILDERS = {
+  deste(T, g) {
+    const deck = T.makeCard(C('A♠'), false);
+    deck.position.y = 0.11;
+    g.add(box(T, [0.6, 0.1, 0.85], 0xd6ccb4), deck);
+    g.add(card(T, 'K♥', true, [0.3, 0.004, 0.25], -0.5), card(T, 'A♠', true, [0.42, 0.006, 0.1], -0.25));
+  },
+  blackjack(T, g) {
+    g.add(card(T, 'A♠', true, [-0.12, 0.004, 0], 0.12), card(T, 'K♥', true, [0.14, 0.006, 0.05], -0.1));
+    for (let i = 0; i < 4; i++) g.add(T.chip(i % 2 ? 'bone' : 'red', [0.2, i * 0.045, 0.55]));
+  },
+  sayim(T, g) {
+    const tex = labelTexture((ctx, w, h) => {
+      ctx.fillStyle = '#1a1d1a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#5a3a22';
+      ctx.lineWidth = 30;
+      ctx.strokeRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(230,225,210,.85)';
+      ctx.font = `120px ${PIXEL_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('+1  0  −1', w / 2, 170);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = 'rgba(230,225,210,.7)';
+      for (let k = 0; k < 2; k++) {
+        const x0 = 110 + k * 170;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath(); ctx.moveTo(x0 + i * 26, 250); ctx.lineTo(x0 + i * 26 + 4, 370); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(x0 - 15, 340); ctx.lineTo(x0 + 100, 270); ctx.stroke();
+      }
+    }, 512, 400);
+    const slate = box(T, [0.85, 0.04, 0.66], 0x2a1c12, tex);
+    slate.rotation.y = 0.12;
+    g.add(slate);
+  },
+  strateji(T, g) {
+    const { THREE } = T;
+    const cols = ['#d9c98f', '#4f7d5d', '#365c82', '#8e2a2a'];
+    const tex = labelTexture((ctx, w, h) => {
+      ctx.fillStyle = '#d8ceb6';
+      ctx.fillRect(0, 0, w, h);
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 10; c++) {
+          ctx.fillStyle = cols[(r * 3 + c * (r % 3 + 1)) % 4];
+          ctx.fillRect(40 + c * 44, 50 + r * 40, 40, 36);
+        }
+      }
+      ctx.fillStyle = 'rgba(90,60,30,.15)';
+      ctx.fillRect(0, h / 2 - 2, w, 4);
+    }, 512, 440);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.69), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    sheet.rotation.x = -Math.PI / 2;
+    sheet.rotation.z = 0.15;
+    sheet.position.y = 0.006;
+    sheet.receiveShadow = true;
+    g.add(sheet);
+  },
+  poker(T, g) {
+    const colors = ['black', 'green', 'blue'];
+    colors.forEach((c, k) => {
+      for (let i = 0; i < 3 + k; i++) g.add(T.chip(c, [-0.25 + k * 0.3, i * 0.045, 0.35 - (k % 2) * 0.12]));
+    });
+    g.add(card(T, '7♠', false, [-0.1, 0.004, -0.2], 0.2), card(T, '7♥', false, [0.16, 0.006, -0.18], -0.15));
+  },
+  antrenman(T, g) {
+    const { THREE } = T;
+    const face = labelTexture((ctx, w, h) => {
+      ctx.fillStyle = '#e6dcc4';
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1b1814';
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + Math.sin(a) * 200, h / 2 - Math.cos(a) * 200);
+        ctx.lineTo(w / 2 + Math.sin(a) * 230, h / 2 - Math.cos(a) * 230);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#9e1b1b';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + 120, h / 2 - 140); ctx.stroke();
+    }, 512, 512);
+    const metal = new THREE.MeshStandardMaterial({ color: 0x8a8070, metalness: 0.7, roughness: 0.4 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 32), [metal, new THREE.MeshStandardMaterial({ map: face, roughness: 0.6 }), metal]);
+    body.position.y = 0.035;
+    body.castShadow = true;
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 12), metal);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(0, 0.035, -0.28);
+    g.add(body, knob);
+  },
+  kitap(T, g) {
+    const cover = labelTexture((ctx, w, h) => {
+      ctx.fillStyle = '#4a1212';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#a8894a';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(30, 30, w - 60, h - 60);
+      ctx.fillStyle = '#c8a860';
+      ctx.font = `110px ${PIXEL_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('EL', w / 2, h / 2 - 30);
+      ctx.fillText('KİTABI', w / 2, h / 2 + 70);
+    }, 400, 520);
+    const book = box(T, [0.55, 0.1, 0.72], 0x3a0f0f, cover);
+    book.rotation.y = -0.2;
+    g.add(book);
+  },
+};
+
+/** Masaya istasyon nesnelerini yerleştir. */
+export function buildStations(T) {
+  const { THREE } = T;
+  return STATIONS.map((s) => {
+    const g = new THREE.Group();
+    BUILDERS[s.id](T, g);
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    T.scene.add(g);
+    T.pickable(g, s);
+    return { ...s, group: g };
+  });
+}
+
+/** Ekran oranına göre istasyon yerleşimi */
+export function layoutStations(stations, aspect) {
+  const wide = aspect >= 1.05;
+  const lessons = stations.filter((s) => s.num);
+  const links = stations.filter((s) => !s.num);
+  if (wide) {
+    lessons.forEach((s, i) => s.group.position.set((i - 2) * 1.18, 0, -0.25));
+    links[0].group.position.set(-1.6, 0, 0.95);
+    links[1].group.position.set(1.6, 0, 0.95);
+  } else {
+    lessons.forEach((s, i) => {
+      const row = i < 3 ? 0 : 1;
+      const n = row ? 2 : 3;
+      const k = row ? i - 3 : i;
+      s.group.position.set((k - (n - 1) / 2) * 1.15, 0, -0.8 + row * 1.05);
+    });
+    links[0].group.position.set(-0.7, 0, 1.25);
+    links[1].group.position.set(0.7, 0, 1.25);
+  }
+  return wide
+    ? { pos: [0, 2.75, 3.25], look: [0, 0, 0.05] }
+    : { pos: [0, 5.2, 3.6], look: [0, 0, 0.2] };
+}

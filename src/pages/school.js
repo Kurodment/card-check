@@ -1,0 +1,227 @@
+import '../style.css';
+import './school.css';
+import { mountLayout } from '../layout.js';
+import { createTable, pixelPref } from '../three/table.js';
+import { Lesson, Abort } from '../school/engine.js';
+import { buildStations, layoutStations, progress, STATIONS } from '../school/hub.js';
+import deste from '../school/modules/deste.js';
+import blackjack from '../school/modules/blackjack.js';
+import sayim from '../school/modules/sayim.js';
+import strateji from '../school/modules/strateji.js';
+import poker from '../school/modules/poker.js';
+
+mountLayout();
+
+const MODULES = { deste, blackjack, sayim, strateji, poker };
+const LESSON_VIEW = { pos: [0, 2.6, 3.0], look: [0, 0, 0.15] };
+const $ = (id) => document.getElementById(id);
+
+const dom = {
+  dialog: $('dialog'),
+  who: $('dialog-who'),
+  text: $('dialog-text'),
+  choices: $('dialog-choices'),
+  more: $('dialog-more'),
+  note: $('dialog-note'),
+};
+
+const T = await createTable($('stage'), { camera: [0, 3.4, 7.8], target: [0, 0.3, 0] });
+const stations = buildStations(T);
+if (import.meta.env.DEV) window.__cc = { T, start: (id) => startLesson(stations.find((x) => x.id === id)), get mode() { return mode; } };
+let hubView = layoutStations(stations, 16 / 9);
+let mode = 'intro'; // intro | hub | lesson
+let lesson = null;
+let talk = null; // masadaki serbest konuşma (ders dışı)
+function stopTalk() {
+  talk?.abort();
+  talk = null;
+}
+
+T.onResize = (w, h) => {
+  hubView = layoutStations(stations, w / h);
+  if (mode === 'hub') T.moveCamera(hubView, 0.01);
+  if (mode === 'lesson') T.moveCamera(narrowLesson(w / h), 0.01);
+};
+const narrowLesson = (aspect) => (aspect < 1.05 ? { pos: [0, 4.6, 3.5], look: [0, 0, 0.15] } : LESSON_VIEW);
+
+// --- Etiketler -----------------------------------------------------------
+const stationTags = new Map();
+function drawTags() {
+  const done = progress.load();
+  for (const s of stations) {
+    let t = stationTags.get(s.id);
+    if (!t) {
+      t = T.tag(s.group, '', { offset: [0, 0.35, 0], cls: 'tag--station' });
+      t.el.addEventListener('click', () => openPanel(s));
+      stationTags.set(s.id, t);
+    }
+    const mark = s.num ? `<span class="tag__num">${s.num}</span>` : '';
+    const check = done[s.id] ? '<span class="tag__done" title="Tamamlandı">✓</span>' : '';
+    t.set(`${mark}<span class="tag__title">${s.title}</span>${check}`);
+  }
+}
+function hideStationTags() {
+  for (const t of stationTags.values()) t.remove();
+  stationTags.clear();
+}
+
+// --- Hover & seçim ----------------------------------------------------------
+let hovered = null;
+function lift(s, up) {
+  const g = s.group;
+  const y0 = g.position.y;
+  const y1 = up ? 0.07 : 0;
+  T.tween(0.18, (p) => (g.position.y = y0 + (y1 - y0) * p));
+  stationTags.get(s.id)?.el.classList.toggle('is-hover', up);
+}
+T.onHover = (obj, data) => {
+  if (mode !== 'hub') return;
+  const s = data && stations.find((x) => x.id === data.id);
+  if (hovered && hovered !== s) lift(hovered, false);
+  if (s && s !== hovered) lift(s, true);
+  hovered = s ?? null;
+};
+function onPickHub(obj, data) {
+  if (mode !== 'hub' || !data?.id) return;
+  openPanel(stations.find((x) => x.id === data.id));
+}
+T.onPick = onPickHub;
+
+// --- Bilgi paneli ---------------------------------------------------------
+const panel = $('panel');
+let panelStation = null;
+function openPanel(s) {
+  panelStation = s;
+  const done = progress.load()[s.id];
+  $('panel-num').textContent = s.num ? `Durak ${s.num}` : 'Ek';
+  $('panel-title').textContent = s.title;
+  $('panel-desc').textContent = s.desc;
+  $('panel-learn').innerHTML = (s.learn ?? []).map((l) => `<li>${l}</li>`).join('');
+  $('panel-meta').textContent = s.mins ? `Yaklaşık ${s.mins} dakika${done ? '. Bu dersi bitirdin.' : '.'}` : '';
+  $('panel-go').textContent = s.href ? 'Aç' : done ? 'Tekrar oyna' : 'Başla';
+  panel.hidden = false;
+  $('panel-go').focus({ preventScroll: true });
+}
+function closePanel() {
+  panel.hidden = true;
+  panelStation = null;
+}
+$('panel-close').addEventListener('click', closePanel);
+$('panel-go').addEventListener('click', () => {
+  const s = panelStation;
+  if (!s) return;
+  closePanel();
+  if (s.href) location.href = s.href;
+  else startLesson(s);
+});
+
+// Klavye ile erişilebilir liste (sayfanın altında)
+$('station-list').innerHTML = STATIONS.map(
+  (s) => `<li><button type="button" data-station="${s.id}">${s.num ? `<b>${s.num}</b>` : '<b>+</b>'}<span>${s.title}<small>${s.desc}</small></span></button></li>`,
+).join('');
+$('station-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-station]');
+  if (!b) return;
+  const s = stations.find((x) => x.id === b.dataset.station);
+  if (mode === 'intro') sit();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  openPanel(s);
+});
+
+// --- Ders akışı --------------------------------------------------------------
+async function setStationsVisible(on) {
+  await Promise.all(
+    stations.map((s, i) =>
+      T.wait(on ? i * 0.04 : 0).then(() => {
+        if (on) s.group.visible = true;
+        const a = s.group.scale.x;
+        const b = on ? 1 : 0.001;
+        return T.tween(0.3, (p) => s.group.scale.setScalar(a + (b - a) * p)).then(() => {
+          if (!on) s.group.visible = false;
+        });
+      }),
+    ),
+  );
+}
+
+async function startLesson(s) {
+  stopTalk();
+  mode = 'lesson';
+  if (hovered) lift(hovered, false);
+  hovered = null;
+  hideStationTags();
+  $('lesson-title').textContent = `${s.num}. ${s.title}`;
+  $('lesson-bar').hidden = false;
+  document.body.classList.add('is-lesson');
+  const aspect = $('stage').clientWidth / $('stage').clientHeight;
+  await Promise.all([setStationsVisible(false), T.moveCamera(narrowLesson(aspect), 1.0)]);
+  lesson = new Lesson(T, dom);
+  let finished = false;
+  try {
+    await MODULES[s.id].run(lesson, T);
+    finished = true;
+  } catch (e) {
+    if (!(e instanceof Abort)) console.error(e);
+  }
+  lesson.abort();
+  lesson = null;
+  if (finished) progress.done(s.id);
+  await backToHub(finished ? s : null);
+}
+
+async function backToHub(finished) {
+  $('lesson-bar').hidden = true;
+  document.body.classList.remove('is-lesson');
+  T.onPick = onPickHub;
+  await T.clear({ duration: 0.25 });
+  mode = 'hub';
+  await Promise.all([setStationsVisible(true), T.moveCamera(hubView, 1.0)]);
+  drawTags();
+  if (finished) {
+    const next = STATIONS.find((x) => x.num === finished.num + 1);
+    const msg = (talk = new Lesson(T, dom));
+    try {
+      await msg.say(next ? `Bitti. Sıradaki durak **${next.num}: ${next.title}**. Ya da istediğin yere geç.` : 'Bütün dersleri bitirdin. Şimdi antrenman masasında hızlan.');
+    } catch {}
+    msg.hide();
+  }
+}
+
+$('lesson-exit').addEventListener('click', () => lesson?.abort());
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (lesson) lesson.abort();
+  else if (!panel.hidden) closePanel();
+});
+
+// --- Giriş -----------------------------------------------------------------
+const intro = $('intro');
+async function sit() {
+  if (mode !== 'intro') return;
+  mode = 'hub';
+  intro.classList.add('is-gone');
+  setTimeout(() => (intro.hidden = true), 600);
+  await T.moveCamera(hubView, 1.8);
+  drawTags();
+  const first = !Object.keys(progress.load()).length;
+  const L = (talk = new Lesson(T, dom));
+  try {
+    if (first) {
+      await L.say('Hoş geldin. Masadaki her eşya bir ders. Üzerine tıkla, ne öğreteceğini söyler.');
+      await L.say('Hiç kart tutmadıysan **1 numaradan** başla. Biraz biliyorsan istediğin yerden.');
+    } else {
+      await L.say('Yine geldin. Kaldığın yerden devam et; bitirdiğin dersler ✓ ile işaretli.');
+    }
+  } catch {}
+  L.hide();
+}
+$('intro-sit').addEventListener('click', sit);
+
+// Piksel efekti ayarı
+const pixBtn = $('pixel-toggle');
+pixBtn.setAttribute('aria-pressed', String(pixelPref.get()));
+pixBtn.textContent = pixelPref.get() ? 'Piksel efekti: açık' : 'Piksel efekti: kapalı';
+pixBtn.addEventListener('click', () => {
+  pixelPref.set(!pixelPref.get());
+  location.reload();
+});

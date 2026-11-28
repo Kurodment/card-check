@@ -1,30 +1,39 @@
 import * as THREE from 'three';
 import {
-  CARD_W, CARD_H, frontTexture, backTexture, feltTexture, feltPrintTexture, setAnisotropy,
+  CARD_W, CARD_H, PIXEL_FONT, frontTexture, backTexture, feltTexture, woodTexture, wallTexture,
+  feltPrintTexture, signTexture, setAnisotropy,
 } from './cardTextures.js';
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PIXEL_KEY = 'cardcheck.pixel';
+export const pixelPref = {
+  get: () => localStorage.getItem(PIXEL_KEY) !== 'off',
+  set: (on) => localStorage.setItem(PIXEL_KEY, on ? 'on' : 'off'),
+};
 
 const ease = {
   outCubic: (p) => 1 - Math.pow(1 - p, 3),
   inOutCubic: (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2),
   inCubic: (p) => p * p * p,
+  linear: (p) => p,
 };
 
 const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
 
-function makeCardMesh(card) {
+export function makeCardMesh(card, faceUp = true) {
   const outer = new THREE.Group();
   const pivot = new THREE.Group();
   pivot.rotation.x = -Math.PI / 2;
+  pivot.rotation.y = faceUp ? 0 : Math.PI;
   outer.add(pivot);
   const front = new THREE.Mesh(
     cardGeo,
-    new THREE.MeshStandardMaterial({ map: frontTexture(card), roughness: 0.55, alphaTest: 0.5 }),
+    new THREE.MeshStandardMaterial({ map: frontTexture(card), roughness: 0.75, alphaTest: 0.5 }),
   );
   const back = new THREE.Mesh(
     cardGeo,
-    new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5, alphaTest: 0.5 }),
+    new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.7, alphaTest: 0.5 }),
   );
   back.rotation.y = Math.PI;
   back.position.z = -0.001;
@@ -37,55 +46,110 @@ function makeCardMesh(card) {
   return outer;
 }
 
+const POST_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+const POST_FRAG = /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform vec2 res;
+uniform float time;
+uniform float fx;
+varying vec2 vUv;
+float rand(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+void main() {
+  gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  vec3 c = gl_FragColor.rgb;
+  vec2 px = floor(vUv * res);
+  float levels = 22.0;
+  c += (bayer4(px) - 0.5) / levels * fx;
+  c = mix(c, floor(c * levels + 0.5) / levels, fx);
+  c += (rand(px + time * 91.7) - 0.5) * 0.06 * fx;
+  c *= 1.0 - 0.07 * fx * step(0.5, fract(px.y * 0.5));
+  float d = length((vUv - 0.5) * vec2(1.0, 0.8));
+  c *= mix(1.0, smoothstep(0.82, 0.2, d) * 0.92 + 0.08, 0.9);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 /**
- * 3D blackjack masası. Kart dağıtma, toplama ve basit tween'ler sağlar.
- * @param {HTMLElement} container
+ * Karanlık kulüp odası ve masa. Kart dağıtma, seçme (raycast), 3D'ye bağlı etiketler,
+ * kamera hareketi ve piksel/grain son işleme sağlar.
  */
 export async function createTable(container, opts = {}) {
   const {
-    camera: camPos = [0, 6.2, 5.4],
-    target = [0, 0, 0.6],
-    fov = 36,
-    print = ['KART SAYMA OKULU', 'HI-LO • HER KART BİR İPUCU'],
-    shoe: showShoe = true,
-    background = 0x0a2a25,
-    printZ = -1.9,
+    camera: camPos = [0, 2.7, 3.4],
+    target = [0, 0, 0.2],
+    fov = 42,
+    print = null,
+    printZ = -1.0,
+    shoe: showShoe = false,
+    sign = 'KASA HEP KAZANIR',
   } = opts;
 
-  await document.fonts.ready.catch(() => {});
+  await Promise.all([
+    document.fonts.load(`120px ${PIXEL_FONT}`),
+    document.fonts.ready,
+  ]).catch(() => {});
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const pixelOn = pixelPref.get();
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   setAnisotropy(renderer.capabilities.getMaxAnisotropy());
   container.appendChild(renderer.domElement);
-  renderer.domElement.setAttribute('aria-hidden', 'true');
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.touchAction = 'manipulation';
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(background);
-  scene.fog = new THREE.Fog(background, 9, 20);
+  const DARK = 0x060505;
+  scene.background = new THREE.Color(DARK);
+  scene.fog = new THREE.Fog(DARK, 5, 13);
 
-  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.05, 40);
   camera.position.set(...camPos);
   const lookAt = new THREE.Vector3(...target);
   camera.lookAt(lookAt);
 
-  // Keçe
+  // --- Masa --------------------------------------------------------------
+  const TW = 6.4, TD = 3.6;
+  const feltTex = feltTexture();
+  feltTex.repeat.set(6, 4);
   const felt = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 30),
-    new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 1, color: 0xffffff }),
+    new THREE.PlaneGeometry(TW, TD),
+    new THREE.MeshStandardMaterial({ map: feltTex, roughness: 1 }),
   );
   felt.rotation.x = -Math.PI / 2;
   felt.receiveShadow = true;
   scene.add(felt);
 
+  const woodTex = woodTexture();
+  const wood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.6 });
+  const rail = (w, d, x, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), wood);
+    m.position.set(x, 0.05, z);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+  };
+  rail(TW + 0.5, 0.25, 0, TD / 2 + 0.125);
+  rail(TW + 0.5, 0.25, 0, -TD / 2 - 0.125);
+  rail(0.25, TD, TW / 2 + 0.125, 0);
+  rail(0.25, TD, -TW / 2 - 0.125, 0);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.4, 0.9, TD + 0.4), wood);
+  body.position.y = -0.46;
+  scene.add(body);
+
   if (print) {
     const decal = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 4),
+      new THREE.PlaneGeometry(6, 3),
       new THREE.MeshStandardMaterial({ map: feltPrintTexture(print), transparent: true, roughness: 1, depthWrite: false }),
     );
     decal.rotation.x = -Math.PI / 2;
@@ -94,39 +158,112 @@ export async function createTable(container, opts = {}) {
     scene.add(decal);
   }
 
-  // Işıklar
-  scene.add(new THREE.HemisphereLight(0xfff1d6, 0x0a2a25, 0.75));
-  const spot = new THREE.SpotLight(0xffe2b0, 90, 30, 0.62, 0.7, 1.6);
-  spot.position.set(1.2, 9, 3);
-  spot.target.position.set(0, 0, 0.4);
+  // --- Oda -----------------------------------------------------------------
+  const wallTex = wallTexture();
+  wallTex.repeat.set(4, 2);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 1 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), wallMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.92;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), wallMat);
+  wall.position.set(0, 3, -5.5);
+  scene.add(wall);
+
+  let signMesh = null;
+  if (sign) {
+    signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 0.62),
+      new THREE.MeshBasicMaterial({ map: signTexture(sign), transparent: true, toneMapped: false, fog: false }),
+    );
+    signMesh.position.set(-2.6, 2.7, -5.45);
+    scene.add(signMesh);
+    const glow = new THREE.PointLight(0xff3020, 3, 5, 2);
+    glow.position.set(-2.6, 2.6, -5);
+    scene.add(glow);
+    signMesh.userData.glow = glow;
+  }
+
+  // Karşıdaki siluet (yüzü yok, sadece karanlıkta bir gövde)
+  const silhouette = new THREE.Group();
+  const shadowMat = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.9 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 0.9, 6, 16), shadowMat);
+  torso.position.y = 0.55;
+  torso.scale.z = 0.6;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), shadowMat);
+  head.position.y = 1.65;
+  silhouette.add(torso, head);
+  silhouette.position.set(0, 0, -2.75);
+  scene.add(silhouette);
+  const rim = new THREE.PointLight(0x7a1a14, 6, 4, 2);
+  rim.position.set(0.4, 2.0, -3.6);
+  scene.add(rim);
+
+  // --- Işıklar -----------------------------------------------------------
+  scene.add(new THREE.HemisphereLight(0x3b3a40, 0x050404, 0.35));
+  const lamp = new THREE.Group();
+  lamp.position.set(0, 3.1, 0.1);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 6), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+  cord.position.y = 3;
+  const shade = new THREE.Mesh(
+    new THREE.ConeGeometry(0.45, 0.32, 24, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x1f2a22, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }),
+  );
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), bulbMat);
+  bulb.position.y = -0.12;
+  lamp.add(cord, shade, bulb);
+  scene.add(lamp);
+  const spot = new THREE.SpotLight(0xffd7a0, 30, 0, 0.95, 0.55, 2);
   spot.castShadow = true;
-  spot.shadow.mapSize.set(2048, 2048);
-  spot.shadow.bias = -0.0004;
-  spot.shadow.radius = 4;
+  spot.shadow.mapSize.set(1024, 1024);
+  spot.shadow.bias = -0.0005;
+  spot.shadow.radius = 3;
+  spot.target.position.set(0, 0, 0.2);
   scene.add(spot, spot.target);
+  const BASE_SPOT = 30;
 
   // Kart kutusu (shoe)
-  const shoeOrigin = new THREE.Vector3(2.85, 0.38, -1.2);
+  const shoeOrigin = showShoe ? new THREE.Vector3(2.55, 0.34, -0.85) : new THREE.Vector3(0, 0.7, -1.9);
   if (showShoe) {
     const shoe = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(0.8, 0.36, 1.2),
-      new THREE.MeshStandardMaterial({ color: 0x3a2417, roughness: 0.45, metalness: 0.1 }),
+    const sbody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.34, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.5 }),
     );
-    body.position.y = 0.18;
-    body.castShadow = true;
-    const lip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.82, 0.05, 0.2),
-      new THREE.MeshStandardMaterial({ color: 0xc8a45c, roughness: 0.3, metalness: 0.8 }),
-    );
-    lip.position.set(0, 0.36, 0.52);
-    shoe.add(body, lip);
-    shoe.position.set(3.1, 0, -1.7);
+    sbody.position.y = 0.17;
+    sbody.castShadow = true;
+    shoe.add(sbody);
+    shoe.position.set(2.75, 0, -1.25);
     shoe.rotation.y = -0.5;
     scene.add(shoe);
   }
 
-  // Tween sistemi
+  // --- Son işleme (piksel + grain + vinyet) -------------------------------
+  const rt = new THREE.WebGLRenderTarget(2, 2, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    type: THREE.HalfFloatType,
+    samples: pixelOn ? 0 : 4,
+  });
+  const post = new THREE.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: rt.texture },
+      res: { value: new THREE.Vector2(1, 1) },
+      time: { value: 0 },
+      fx: { value: pixelOn ? 1 : 0 },
+    },
+    vertexShader: POST_VERT,
+    fragmentShader: POST_FRAG,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const postScene = new THREE.Scene();
+  postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+  const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  // --- Tween ---------------------------------------------------------------
   const tweens = [];
   const tween = (duration, onUpdate, fn = ease.outCubic) =>
     new Promise((resolve) => {
@@ -134,76 +271,213 @@ export async function createTable(container, opts = {}) {
       tweens.push({ t: 0, d: duration, onUpdate, fn, resolve });
     });
 
+  // --- Kartlar ve sahne nesneleri ------------------------------------------
   const cards = new Set();
+  const extras = new Set();
   let speedScale = 1;
 
-  async function deal(card, { to, faceUp = true, duration = 0.55, yaw = 0, from = shoeOrigin } = {}) {
-    const mesh = makeCardMesh(card);
+  async function deal(card, { to, faceUp = true, duration = 0.5, yaw = 0, from = shoeOrigin } = {}) {
+    const mesh = makeCardMesh(card, false);
     const { pivot } = mesh.userData;
     const start = from.clone();
     const end = new THREE.Vector3(to[0], to[1] ?? 0.004 + cards.size * 0.0015, to[2]);
     mesh.position.copy(start);
-    mesh.rotation.y = -0.5;
-    pivot.rotation.y = Math.PI; // yüzü kapalı başla
+    mesh.rotation.y = showShoe ? -0.5 : 0;
+    const yaw0 = mesh.rotation.y;
     scene.add(mesh);
     cards.add(mesh);
     const d = (reducedMotion() ? 0.05 : duration) * speedScale;
-    const lift = Math.min(0.5, start.distanceTo(end) * 0.12);
+    const lift = Math.min(0.45, start.distanceTo(end) * 0.12);
     await tween(d, (p) => {
       mesh.position.lerpVectors(start, end, p);
       mesh.position.y += Math.sin(p * Math.PI) * lift;
-      mesh.rotation.y = THREE.MathUtils.lerp(-0.5, yaw, p);
+      mesh.rotation.y = THREE.MathUtils.lerp(yaw0, yaw, p);
       if (faceUp) pivot.rotation.y = THREE.MathUtils.lerp(Math.PI, 0, Math.min(1, p * 1.25));
     });
     return mesh;
   }
 
-  function flip(mesh, duration = 0.3) {
+  function flip(mesh, duration = 0.35) {
     const { pivot } = mesh.userData;
     const a = pivot.rotation.y;
     const b = a > 1 ? 0 : Math.PI;
+    const y0 = mesh.position.y;
     return tween(reducedMotion() ? 0 : duration, (p) => {
       pivot.rotation.y = THREE.MathUtils.lerp(a, b, p);
-      mesh.position.y = 0.01 + Math.sin(p * Math.PI) * 0.15;
+      mesh.position.y = y0 + Math.sin(p * Math.PI) * 0.15;
     });
   }
 
-  /** Masadaki kartları ıskartaya süpür ve sahneden kaldır. */
-  async function clear({ duration = 0.45, to = [-3.6, 0.02, -1.8] } = {}) {
+  function move(obj, to, duration = 0.4) {
+    const s = obj.position.clone();
+    const e = new THREE.Vector3(to[0], to[1] ?? s.y, to[2]);
+    return tween(reducedMotion() ? 0 : duration, (p) => {
+      obj.position.lerpVectors(s, e, p);
+      obj.position.y += Math.sin(p * Math.PI) * 0.12;
+    }, ease.inOutCubic);
+  }
+
+  function disposeCard(m) {
+    scene.remove(m);
+    m.userData.front.material.dispose();
+    m.userData.back.material.dispose();
+  }
+
+  /** Masadaki kartları (ve eklenen nesneleri) krupiyeye doğru süpür. */
+  async function clear({ duration = 0.4, to = [0, 0.02, -1.9] } = {}) {
     const list = [...cards];
+    const ex = [...extras];
     cards.clear();
-    if (!list.length) return;
+    extras.clear();
+    clearTags();
     const dest = new THREE.Vector3(...to);
     const d = reducedMotion() ? 0 : duration * speedScale;
     await Promise.all(
       list.map((m, i) =>
-        new Promise((r) => setTimeout(r, d ? i * 18 : 0)).then(() => {
+        new Promise((r) => setTimeout(r, d ? i * 15 : 0)).then(() => {
           const s = m.position.clone();
           return tween(d, (p) => m.position.lerpVectors(s, dest, p), ease.inCubic);
         }),
       ),
     );
-    for (const m of list) {
-      scene.remove(m);
-      m.userData.front.material.dispose();
-      m.userData.back.material.dispose();
-    }
+    list.forEach(disposeCard);
+    ex.forEach((o) => scene.remove(o));
   }
 
   function remove(mesh) {
     cards.delete(mesh);
-    scene.remove(mesh);
-    mesh.userData.front.material.dispose();
-    mesh.userData.back.material.dispose();
+    disposeCard(mesh);
   }
 
-  // Boyutlandırma
+  function highlight(mesh, on = true) {
+    const m = mesh.userData.front?.material;
+    if (!m) return;
+    m.emissive = new THREE.Color(on ? 0x6a4a10 : 0x000000);
+    m.needsUpdate = true;
+  }
+
+  function add(obj) {
+    scene.add(obj);
+    extras.add(obj);
+    return obj;
+  }
+
+  // Fiş
+  const CHIP_COLORS = { red: 0x8e1c1c, black: 0x15130f, green: 0x245c34, blue: 0x1f3d6b, bone: 0xcfc4a8 };
+  function chip(color = 'red', [x, y, z] = [0, 0, 0]) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.17, 0.17, 0.045, 24),
+      new THREE.MeshStandardMaterial({ color: CHIP_COLORS[color] ?? color, roughness: 0.5 }),
+    );
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.12, 0.012, 6, 24),
+      new THREE.MeshStandardMaterial({ color: 0xcfc4a8, roughness: 0.6 }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.024;
+    m.castShadow = m.receiveShadow = true;
+    g.add(m, ring);
+    g.position.set(x, y + 0.023, z);
+    return g;
+  }
+
+  // --- 3D'ye bağlı HTML etiketler ------------------------------------------
+  const tagLayer = document.createElement('div');
+  tagLayer.className = 'tags';
+  container.appendChild(tagLayer);
+  const tags = new Set();
+  const tmp = new THREE.Vector3();
+  function tag(targetObj, html, { cls = '', offset = [0, 0.02, 0.56] } = {}) {
+    const el = document.createElement('div');
+    el.className = `tag ${cls}`;
+    el.innerHTML = html;
+    tagLayer.appendChild(el);
+    const t = {
+      el,
+      target: targetObj,
+      offset: new THREE.Vector3(...offset),
+      set(h) { el.innerHTML = h; },
+      remove() { el.remove(); tags.delete(t); },
+    };
+    tags.add(t);
+    return t;
+  }
+  function clearTags() {
+    for (const t of [...tags]) t.remove();
+  }
+  function updateTags() {
+    const w = container.clientWidth, h = container.clientHeight;
+    for (const t of tags) {
+      if (t.target.isObject3D) t.target.getWorldPosition(tmp);
+      else tmp.copy(t.target);
+      tmp.add(t.offset).project(camera);
+      t.el.style.visibility = tmp.z > 1 ? 'hidden' : '';
+      t.el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(-50%, -50%)`;
+    }
+  }
+
+  // --- Seçme (raycast) ------------------------------------------------------
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const pickables = new Map();
+  let pickHandler = null;
+  let hoverHandler = null;
+  let cardPick = false;
+  let hovered = null;
+  function hitTest(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const targets = [...pickables.keys(), ...(cardPick ? cards : [])];
+    for (const h of ray.intersectObjects(targets, true)) {
+      let o = h.object;
+      while (o && !pickables.has(o) && !(cardPick && cards.has(o))) o = o.parent;
+      if (o) return o;
+    }
+    return null;
+  }
+  canvas.addEventListener('pointermove', (e) => {
+    const o = hitTest(e);
+    if (o !== hovered) {
+      hovered = o;
+      hoverHandler?.(o, o ? pickables.get(o) ?? o.userData.card : null);
+    }
+    canvas.style.cursor = o && pickHandler ? 'pointer' : '';
+  });
+  canvas.addEventListener('pointerleave', () => {
+    if (hovered) { hovered = null; hoverHandler?.(null, null); }
+  });
+  canvas.addEventListener('click', (e) => {
+    const o = hitTest(e);
+    if (o && pickHandler) pickHandler(o, pickables.get(o) ?? o.userData.card);
+  });
+
+  // --- Kamera ----------------------------------------------------------------
+  function moveCamera({ pos, look }, duration = 0.9) {
+    const p0 = camera.position.clone();
+    const l0 = lookAt.clone();
+    const p1 = new THREE.Vector3(...pos);
+    const l1 = new THREE.Vector3(...look);
+    return tween(reducedMotion() ? 0 : duration, (p) => {
+      camera.position.lerpVectors(p0, p1, p);
+      lookAt.lerpVectors(l0, l1, p);
+      camera.lookAt(lookAt);
+    }, ease.inOutCubic);
+  }
+
+  // --- Boyut -------------------------------------------------------------
   let onResize = () => {};
   const resize = () => {
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
+    const px = pixelOn ? Math.max(2, Math.round(h / 340)) : 1;
+    const dpr = pixelOn ? 1 : Math.min(window.devicePixelRatio, 2);
+    rt.setSize(Math.floor((w * dpr) / px), Math.floor((h * dpr) / px));
+    if (!pixelOn) renderer.setPixelRatio(dpr), renderer.setSize(w, h, false);
+    post.uniforms.res.value.set(rt.width, rt.height);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     onResize(w, h, camera);
@@ -211,14 +485,18 @@ export async function createTable(container, opts = {}) {
   new ResizeObserver(resize).observe(container);
   resize();
 
-  // Görünür değilse çizimi durdur
   let visible = true;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(container);
 
+  // --- Döngü -------------------------------------------------------------
   const updaters = new Set();
   const clock = new THREE.Clock();
+  let elapsed = 0;
+  let flickerT = 0;
+  const calm = reducedMotion();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
     for (let i = tweens.length - 1; i >= 0; i--) {
       const t = tweens[i];
       t.t += dt;
@@ -229,8 +507,32 @@ export async function createTable(container, opts = {}) {
         t.resolve();
       }
     }
-    for (const u of updaters) u(dt);
-    if (visible) renderer.render(scene, camera);
+    for (const u of updaters) u(dt, elapsed);
+
+    // Lamba: hafif sallanma ve ara sıra titreme
+    if (!calm) {
+      lamp.rotation.z = Math.sin(elapsed * 0.7) * 0.025;
+      lamp.position.x = Math.sin(elapsed * 0.7) * 0.05;
+      if (flickerT > 0) flickerT -= dt;
+      else if (Math.random() < 0.004) flickerT = 0.05 + Math.random() * 0.18;
+      const k = flickerT > 0 ? 0.25 + Math.random() * 0.3 : 1;
+      spot.intensity = BASE_SPOT * k;
+      bulbMat.color.setScalar(k).multiply(new THREE.Color(0xffd9a0));
+      if (signMesh) {
+        const on = Math.sin(elapsed * 13) > -0.97 || Math.random() > 0.5;
+        signMesh.material.opacity = on ? 1 : 0.25;
+        signMesh.userData.glow.intensity = on ? 3 : 0.6;
+      }
+    }
+    spot.position.set(lamp.position.x, lamp.position.y - 0.15, lamp.position.z);
+
+    if (!visible) return;
+    updateTags();
+    post.uniforms.time.value = Math.floor(elapsed * 12) / 12;
+    renderer.setRenderTarget(rt);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
   });
 
   return {
@@ -241,14 +543,30 @@ export async function createTable(container, opts = {}) {
     lookAt,
     deal,
     flip,
+    move,
     clear,
     remove,
+    highlight,
+    add,
+    chip,
+    tag,
+    clearTags,
     tween,
     ease,
+    moveCamera,
+    makeCard: makeCardMesh,
+    get cards() { return cards; },
     get cardCount() { return cards.size; },
     set speed(s) { speedScale = s; },
+    set onPick(fn) { pickHandler = fn; },
+    set onHover(fn) { hoverHandler = fn; },
+    set pickCards(on) { cardPick = on; },
+    /** Programatik seçim (test ve klavye erişimi için) */
+    pick(obj) { pickHandler?.(obj, pickables.get(obj) ?? obj.userData.card); },
+    pickable(obj, data) { pickables.set(obj, data); },
+    unpickable(obj) { pickables.delete(obj); },
     onUpdate: (fn) => updaters.add(fn),
     set onResize(fn) { onResize = fn; resize(); },
-    wait: (s) => new Promise((r) => setTimeout(r, s * 1000)),
+    wait: (s) => new Promise((r) => setTimeout(r, (reducedMotion() ? Math.min(s, 0.2) : s) * 1000)),
   };
 }

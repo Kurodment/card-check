@@ -4,19 +4,26 @@ Kart saymayı ve blackjack/poker stratejilerini 3D bir masada öğreten açık k
 
 ## Şu an neler var
 
-- **Ana sayfa:** 6 desteli ayakkabıdan canlı dağıtım ve anlık Hi-Lo sayımı (akan sayım, kalan deste, gerçek sayım).
-- **Hi-Lo dersi:** kart değerleri, akan sayım, gerçek sayım, bahis aralığı, temel strateji tablosu (S17, DAS, geç teslim) ve en önemli sapmalar. Alıştırmalar ve gerçek sayım hesaplayıcısı içerir.
-- **Antrenman masası** (3D):
-  - *Deste sayımı:* ayarlanabilir hız, tek tek ya da ikişer kart, hata izi.
-  - *Gerçek sayım:* ıskarta kutusundaki yüksekliğe bakıp kalan desteyi tahmin et.
-  - *Hızlı kart:* 30 kartta tepki süresi ve doğruluk.
-  - Rekorlar tarayıcıda (localStorage) saklanır.
+Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü, grenli, piksel efektli bir 3D masa. Masadaki her eşya bir derstir ve hiç kart tutmamış biri için yazılmıştır. Krupiye anlatır; sen kartları tıklayarak ve seçim yaparak ilerlersin.
+
+| # | Masadaki eşya | Ders |
+|---|---|---|
+| 1 | Deste | Kartları tanı: takımlar, sayılar, resimli kartlar, köşeyi okumak |
+| 2 | As + papaz ve fişler | Blackjack kuralları: değerler, yumuşak el, kart çek/dur, double, split, 3 alıştırma eli |
+| 3 | Kara tahta | Kart sayma: Hi-Lo grupları, akan sayım, bahis, gerçek sayım |
+| 4 | Strateji kâğıdı | Temel strateji: krupiyenin zayıf/güçlü kartları, beş kural, 8 ellik test |
+| 5 | Renkli fişler | Poker temelleri: Texas Hold'em akışı, 10 el sıralaması |
+
+Ayrıca:
+- **Antrenman masası:** deste sayımı, ıskarta kutusundan gerçek sayım tahmini, hızlı kart refleksi.
+- **El kitabı:** Hi-Lo'nun yazılı hali, tam strateji tablosu ve sapmalar.
+- İlerleme ve rekorlar tarayıcıda (localStorage) saklanır. Piksel efekti sayfanın altından kapatılabilir.
 
 ## Yol haritası
 
-- [ ] Temel strateji antrenörü (el el oynayıp geri bildirim alma)
 - [ ] Sayımla birlikte tam blackjack simülasyonu
 - [ ] Poker: başlangıç elleri, pozisyon, pot oranları, beklenen değer
+- [ ] Ses efektleri
 
 ## Geliştirme
 

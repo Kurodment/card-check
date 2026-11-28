@@ -1,7 +1,7 @@
 const NAV = [
-  { href: './hi-lo.html', id: 'hilo', label: 'Hi-Lo dersi' },
-  { href: './antrenman.html', id: 'antrenman', label: 'Antrenman masası' },
-  { href: null, id: 'poker', label: 'Poker', soon: true },
+  { href: './index.html', id: 'masa', label: 'Masa' },
+  { href: './antrenman.html', id: 'antrenman', label: 'Antrenman' },
+  { href: './hi-lo.html', id: 'hilo', label: 'El kitabı' },
 ];
 
 export function mountLayout() {
@@ -16,9 +16,7 @@ export function mountLayout() {
       <nav aria-label="Ana menü">
         <ul>
           ${NAV.map((n) =>
-            n.soon
-              ? `<li><span class="nav-soon" title="Yakında">${n.label}<small>yakında</small></span></li>`
-              : `<li><a href="${n.href}"${n.id === page ? ' aria-current="page"' : ''}>${n.label}</a></li>`,
+            `<li><a href="${n.href}"${n.id === page ? ' aria-current="page"' : ''}>${n.label}</a></li>`,
           ).join('')}
         </ul>
       </nav>`;
