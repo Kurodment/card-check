@@ -373,6 +373,12 @@ async function onEvent(type, d) {
       await T.move(potObj, [x, 0, z], 0.45);
     }
     potTotal = 0;
+    const iWon = (d.payouts.get(0) ?? 0) > 0;
+    const humanIn = d.hands.has(0) && !d.hands.get(0).folded;
+    if (iWon) sfx.chipRain(Math.min(14, 4 + Math.round(d.payouts.get(0) / 50)));
+    else if (humanIn && d.showdown) sfx.lose();
+    const bigHand = winners.some((i) => (d.hands.get(i)?.hand?.cat ?? 0) >= 6);
+    if (d.showdown && (bigHand || (iWon && d.payouts.get(0) >= 300))) T.punch(bigHand ? 1 : 0.6);
     const lines = winners.map((i) => {
       const h = d.hands.get(i);
       const how = d.showdown && h.hand ? ` (${h.hand.name.toLowerCase()})` : '';

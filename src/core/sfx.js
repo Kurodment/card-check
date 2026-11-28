@@ -173,6 +173,35 @@ export const sfx = {
     if (on) startAmbience();
     else stopAmbience();
   },
+  /** Büyük kazanç: fişler masaya yağar */
+  chipRain(n = 10) {
+    if (!ready()) return;
+    for (let i = 0; i < n; i++) sfx.chip();
+    burst({ type: 'lowpass', freq: 900, q: 0.6, gain: 0.12, attack: 0.05, dur: 0.6, delay: 0.1 });
+  },
+  /** El kaybı: masaya inen boğuk bir yumruk */
+  lose() {
+    if (!ready()) return;
+    tone({ freq: 90, freqTo: 42, gain: 0.4, attack: 0.004, dur: 0.45 });
+    burst({ type: 'lowpass', freq: 180, q: 0.9, gain: 0.3, dur: 0.25 });
+  },
+  /**
+   * Krupiye sesini odanın yankısından geçirir (kayıtlı sesler için).
+   * Ses motoru henüz açılmadıysa dokunmaz; ses normal çalar.
+   */
+  routeVoice(audio) {
+    if (!ctx || ctx.state !== 'running' || !settings.get('voiceRoom') || audio.__routed) return;
+    try {
+      const src = ctx.createMediaElementSource(audio);
+      audio.__routed = true;
+      src.connect(ctx.destination);
+      src.connect(roomVerb());
+      if (!verb.linked) {
+        verb.output.connect(ctx.destination);
+        verb.linked = true;
+      }
+    } catch {}
+  },
   /** Ayarlar sayfasındaki "Dene" düğmesi için */
   demo() {
     init();
@@ -184,6 +213,28 @@ export const sfx = {
     });
   },
 };
+
+// Küçük, boğuk bir oda yankısı (üretilmiş dürtü yanıtı)
+let verb = null;
+function roomVerb() {
+  if (verb) return verb.input;
+  const len = Math.floor(ctx.sampleRate * 0.9);
+  const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+  }
+  const conv = ctx.createConvolver();
+  conv.buffer = ir;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 2400;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.16;
+  conv.connect(lp).connect(wet);
+  verb = { input: conv, output: wet };
+  return conv;
+}
 
 function startAmbience() {
   if (amb || !ctx || ctx.state !== 'running' || !settings.get('ambienceOn')) return;

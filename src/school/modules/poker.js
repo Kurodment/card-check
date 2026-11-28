@@ -77,6 +77,7 @@ export default {
       const c = m.userData.card;
       if (c.suit === '♦' && ['10', 'J', 'Q', 'K', 'A'].includes(c.rank)) T.highlight(m);
     });
+    T.punch?.(1);
     await L.say('Bak: senin A♦ K♦ ve ortadaki Q♦ J♦ 10♦. Hepsi karo ve art arda: bu **royal floş**, pokerin en güçlü eli. Ortadaki 7 ve 2\'yi kullanmazsın.');
     await L.say('Rakibin kartlarını açar: 7♠ 7♥. Ortadaki 7♣ ile **üçlü** yapmış. İyi bir el ama royal floşun yanında şansı yok. Pot senin.');
     await T.clear();

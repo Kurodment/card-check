@@ -62,6 +62,7 @@ if (import.meta.env.DEV) window.__cc = { T, start: (id, step = 0) => startLesson
 let hubView = layoutStations(stations, 16 / 9);
 let mode = 'intro'; // intro | hub | lesson
 drawMedals();
+T.lampIntro();
 let lesson = null;
 let talk = null; // masadaki serbest konuşma (ders dışı)
 function stopTalk() {

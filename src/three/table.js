@@ -4,6 +4,7 @@ import {
   feltPrintTexture, signTexture, setAnisotropy,
 } from './cardTextures.js';
 import { makeChip, makeShoeModel } from './props.js';
+import { addRoom } from './room.js';
 import { settings, ANIM_SCALE, PIXEL_LINES } from '../core/settings.js';
 import { sfx } from '../core/sfx.js';
 
@@ -199,6 +200,12 @@ export async function createTable(container, opts = {}) {
   silhouette.add(torso, head);
   silhouette.position.set(0, 0, -2.75);
   scene.add(silhouette);
+  // Krupiyenin kolları, toz, kül tablası, bardak, saat
+  const room = addRoom(scene, { dealerZ: -2.75 });
+  room.visible = settings.get('room');
+  settings.onChange((k) => {
+    if (!k || k === 'room') room.visible = settings.get('room');
+  });
   const rim = new THREE.PointLight(0x7a1a14, 6, 4, 2);
   rim.position.set(0.4, 2.0, -3.6);
   scene.add(rim);
@@ -287,6 +294,7 @@ export async function createTable(container, opts = {}) {
     const d = (reducedMotion() ? 0.05 : duration) * speedScale;
     const lift = Math.min(0.45, start.distanceTo(end) * 0.12);
     sfx.slide();
+    if (d > 0.02 && !instant) room.reach(end, d, tween);
     if (faceUp) setTimeout(() => sfx.flip(), d * 650);
     await tween(d, (p) => {
       mesh.position.lerpVectors(start, end, p);
@@ -484,6 +492,7 @@ export async function createTable(container, opts = {}) {
   const clock = new THREE.Clock();
   let elapsed = 0;
   let flickerT = 0;
+  let lampLevel = 1; // girişte lamba sıfırdan yanar
   const calm = reducedMotion() || !settings.get('flicker');
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -499,6 +508,7 @@ export async function createTable(container, opts = {}) {
       }
     }
     for (const u of updaters) u(dt, elapsed);
+    room.update(dt, elapsed);
 
     // Lamba: hafif sallanma ve ara sıra titreme
     if (!calm) {
@@ -509,7 +519,7 @@ export async function createTable(container, opts = {}) {
         flickerT = 0.05 + Math.random() * 0.18;
         sfx.flicker(flickerT);
       }
-      const k = flickerT > 0 ? 0.25 + Math.random() * 0.3 : 1;
+      const k = (flickerT > 0 ? 0.25 + Math.random() * 0.3 : 1) * lampLevel;
       spot.intensity = BASE_SPOT * k;
       bulbMat.color.setScalar(k).multiply(new THREE.Color(0xffd9a0));
       if (signMesh) {
@@ -517,6 +527,10 @@ export async function createTable(container, opts = {}) {
         signMesh.material.opacity = on ? 1 : 0.25;
         signMesh.userData.glow.intensity = on ? 3 : 0.6;
       }
+    }
+    if (calm) {
+      spot.intensity = BASE_SPOT * lampLevel;
+      bulbMat.color.setScalar(lampLevel).multiply(new THREE.Color(0xffd9a0));
     }
     spot.position.set(lamp.position.x, lamp.position.y - 0.15, lamp.position.z);
     // Kamera lambanın üstüne çıkarsa (dar ekranda dersler) gövde görüşü kapatmasın; ışık yanmaya devam eder
@@ -535,9 +549,41 @@ export async function createTable(container, opts = {}) {
     renderer.render(postScene, postCam);
   });
 
+  /** Lamba karanlıktan, birkaç kez titreyerek yanar (giriş ekranı için) */
+  async function lampIntro(duration = 1.8) {
+    if (reducedMotion()) return;
+    lampLevel = 0;
+    const steps = [[0.15, 0.5], [0.1, 0], [0.12, 0.7], [0.08, 0.1], [0.25, 0.85]];
+    for (const [t, v] of steps) {
+      lampLevel = v;
+      if (v > 0.3) sfx.flicker(t);
+      await new Promise((r) => setTimeout(r, t * 1000));
+    }
+    await tween(duration * 0.4, (p) => (lampLevel = 0.85 + 0.15 * p));
+    lampLevel = 1;
+  }
+  /** Önemli anlarda kısa bir vurgu: kamera hafifçe yaklaşır, lamba parlar */
+  function punch(strength = 1) {
+    if (reducedMotion() || !settings.get('cinematic')) return;
+    const base = camera.fov;
+    tween(0.7, (p) => {
+      const k = Math.sin(p * Math.PI);
+      camera.fov = base * (1 - 0.06 * strength * k);
+      camera.updateProjectionMatrix();
+      lampLevel = 1 + 0.35 * strength * k;
+    }).then(() => {
+      camera.fov = base;
+      camera.updateProjectionMatrix();
+      lampLevel = 1;
+    });
+  }
+
   return {
     THREE,
     scene,
+    lampIntro,
+    punch,
+    room,
     camera,
     renderer,
     lookAt,

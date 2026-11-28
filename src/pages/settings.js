@@ -17,6 +17,8 @@ const GROUPS = [
       { key: 'grain', type: 'toggle', label: 'Gren ve tarama çizgileri', hint: 'Görüntüdeki kumlanma ve ince yatay çizgiler.' },
       { key: 'flicker', type: 'toggle', label: 'Lamba titremesi', hint: 'Lambanın ara sıra titremesi ve neon tabelanın yanıp sönmesi. Işığa duyarlıysan kapat.' },
       { key: 'animSpeed', type: 'select', label: 'Kart animasyon hızı', options: [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']] },
+      { key: 'room', type: 'toggle', label: 'Oda ayrıntıları', hint: 'Krupiyenin elleri, lamba ışığındaki toz, kül tablası, bardak ve duvar saati. Yavaş bir cihazda kapatmak akıcılığı artırır.' },
+      { key: 'cinematic', type: 'toggle', label: 'Kamera vurguları', hint: 'Blackjack ya da büyük bir kazanç gibi önemli anlarda kamera hafifçe yaklaşır.' },
     ],
   },
   {
@@ -32,6 +34,7 @@ const GROUPS = [
   {
     title: 'Sesli anlatım',
     items: [
+      { key: 'voiceRoom', type: 'toggle', label: 'Oda yankısı', hint: 'Krupiyenin kayıtlı sesine odanın hafif yankısını ekler.' },
       { key: 'voiceOn', type: 'toggle', label: 'Krupiyeyi sesli dinle', hint: 'Derslerde krupiyenin her cümlesi sesli okunur. Derste M tuşuyla da açıp kapatabilirsin.' },
       { key: 'voiceFallback', type: 'toggle', label: 'Kaydı olmayan cümlelerde tarayıcı sesi kullan', hint: 'Derslerin sabit cümleleri stüdyo kalitesinde kayıtlı. Duruma göre değişen cümleler (ör. el sonuçları) için tarayıcının sesi kullanılır. Kapatırsan bu cümleler sadece yazı olarak kalır.' },
       { key: 'voiceName', type: 'voice', label: 'Tarayıcı sesi', hint: 'Tarayıcında yüklü Türkçe sesler. Microsoft Edge’in "Natural" sesleri en doğal olanlardır.' },

@@ -2,6 +2,7 @@
 // Her metin cümlelere bölünür. Önceden kaydedilmiş (ElevenLabs) bir cümle varsa o dosya çalınır,
 // yoksa tarayıcının konuşma motoru (Web Speech API) okur.
 import { settings } from './settings.js';
+import { sfx } from './sfx.js';
 
 const hasWindow = typeof window !== 'undefined';
 const synth = hasWindow ? window.speechSynthesis : null;
@@ -127,6 +128,7 @@ function playClip(key, my) {
     audio.volume = settings.get('voiceVolume');
     audio.playbackRate = settings.get('voiceRate');
     audio.preservesPitch = true;
+    sfx.routeVoice(audio);
     audio.onended = () => resolve(true);
     audio.onerror = () => resolve(false);
     audio.play().catch(() => resolve(false));

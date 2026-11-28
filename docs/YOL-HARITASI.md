@@ -13,6 +13,7 @@ Bu belge, sitenin kendi tarzında (karanlık kulüp odası, pikselli 3D, sesli k
 - **Aşama 3 bitti (28 Kasım):** 4 yeni ders (7 Sapmalar, 8 Kasa ve risk, 9 Masada sayma, 10 El okuma ve olasılık). Masada 10 durak: genişte iki sıra, telefonda 2 × 5. Testler ve tarayıcıda baştan sona otomatik koşu hatasız.
 - Ses: masa konuşmaları, 1, 2, 3, 5. dersler ve oyun masaları yeni sesle (Adilcan). Kalanlar kredi takviminde.
 - **Aşama 4 bitti (28 Kasım):** Antrenmanda 4 yeni mod (Günlük 12 soru ve gün serisi, Sapma, Deste tahmini, Poker oranları). Yanlış yapılan durumlar ağırlıklı olarak tekrar sorulur. Yeni İlerleme sayfası: özet, dersler, 11 rozet, mod başına doğruluk grafiği, zorlanılan durumlar, masa ve rekor istatistikleri. Kazanılan rozetler köşede bildirim olarak çıkar ve ana masanın ön kenarında altın madalyon olarak durur. Veriler `cardcheck.train.v1`'de; Ayarlar'dan silinebilir.
+- **Aşama 5 bitti (28 Kasım):** Yüzü görünmeyen krupiyenin kolları ve elleri (kart dağıtırken uzanır), lamba ışığında toz, tüten kül tablası, viski bardağı, gerçek saati gösteren duvar saati (`src/three/room.js`). Giriş ekranında lamba titreyerek yanar. Blackjack, ful ve üstü eller ve büyük kazançlarda kısa kamera vurgusu; kazançta fiş yağmuru, kayıpta boğuk vuruş; krupiye sesine hafif oda yankısı. Ayarlar'da: Oda ayrıntıları, Kamera vurguları, Oda yankısı. Masaüstünde ölçülen kare hızı ~240 fps; gerçek bir orta seviye telefonda ölçülemedi (bu ortamda cihaz yok), yavaş cihazda Oda ayrıntıları ve Piksel efekti kapatılabilir.
 
 ## Değişmez kurallar
 
@@ -81,11 +82,11 @@ Her ders için seslendirme (kredi kuralına uyarak) ve hub'da yeni eşya.
 
 Amaç: odanın daha canlı, daha "yaşayan" hissettirmesi (özgün tasarımla).
 
-- [ ] **Krupiye:** yüzü görünmeyen, sadece elleri ve kolları görünen özgün bir krupiye. Kart dağıtırken eller hareket eder. Basit geometriden, pikselli tarza uygun.
-- [ ] **Oda:** tavandan sarkan lambanın etrafında duman/toz parçacıkları, masada kül tablası ve bardak gibi küçük eşyalar, duvarda saat. Hepsi ince, dikkat dağıtmayan.
-- [ ] **Kamera:** ders başlangıcında kısa, sinematik bir yaklaşma; önemli anlarda (blackjack, royal floş) küçük bir vurgu.
-- [ ] **Ses:** büyük kazançta fiş yağmuru sesi, el kaybında boğuk vuruş, krupiye sesinin hafif oda yankısı (Web Audio ConvolverNode).
-- [ ] **Giriş ekranı:** ilk açılışta karanlık odaya lambanın yanmasıyla giriş.
+- [x] **Krupiye:** yüzü görünmeyen, sadece elleri ve kolları görünen özgün bir krupiye. Kart dağıtırken eller hareket eder. Basit geometriden, pikselli tarza uygun.
+- [x] **Oda:** tavandan sarkan lambanın etrafında duman/toz parçacıkları, masada kül tablası ve bardak gibi küçük eşyalar, duvarda saat. Hepsi ince, dikkat dağıtmayan.
+- [x] **Kamera:** ders başlangıcında kısa, sinematik bir yaklaşma; önemli anlarda (blackjack, royal floş) küçük bir vurgu.
+- [x] **Ses:** büyük kazançta fiş yağmuru sesi, el kaybında boğuk vuruş, krupiye sesinin hafif oda yankısı (Web Audio ConvolverNode).
+- [x] **Giriş ekranı:** ilk açılışta karanlık odaya lambanın yanmasıyla giriş.
 
 **Bitti sayılma:** kare hızı orta seviye bir telefonda 30 fps üstü, efektler Ayarlar'dan kapatılabiliyor.
 

@@ -344,6 +344,8 @@ async function round() {
     S.bank += S.bet * 2.5;
     S.net += S.bet * 1.5;
     labelHand(hands[0], false, ` +${money(S.bet * 1.5)}`);
+    T.punch(1);
+    sfx.chipRain(12);
     return finish('**Blackjack!** 3:2 kazandın.');
   }
 
@@ -422,6 +424,9 @@ async function round() {
     total += delta;
     labelHand(h, false, delta > 0 ? ` +${money(delta)}` : delta < 0 ? ` −${money(-delta)}` : ' = berabere');
   }
+  if (total > 0) sfx.chipRain(total >= S.bet * 2 ? 10 : 5);
+  else if (total < 0) sfx.lose();
+  if (total >= S.bet * 2) T.punch(0.7);
   const dText = dt > 21 ? `Krupiye ${dt} ile patladı.` : `Krupiye ${dt}.`;
   return finish(`${dText} ${total > 0 ? `**+${money(total)}** kazandın.` : total < 0 ? `**−${money(-total)}** kaybettin.` : 'Berabere.'}`);
 }
