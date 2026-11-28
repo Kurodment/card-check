@@ -34,6 +34,7 @@ export const DEFAULTS = {
   startBank: 1000,
   room: true,
   habits: true,
+  vices: true,
   cinematic: true,
   voiceRoom: true,
   pokerBots: 4,

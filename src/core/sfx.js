@@ -129,6 +129,12 @@ export const sfx = {
     burst({ type: 'lowpass', freq: 1100, freqTo: 380, q: 0.6, gain: 0.09, attack: 0.25, dur: 1.3, rate: 0.7 });
     burst({ freq: 2400, freqTo: 1400, q: 0.5, gain: 0.03, attack: 0.3, dur: 1.1 });
   },
+  /** Çakmak: taş sesi ve alev */
+  lighter() {
+    if (!ready()) return;
+    burst({ type: 'highpass', freq: 3500, q: 0.8, gain: 0.25, attack: 0.001, dur: 0.04 });
+    burst({ freq: 900, freqTo: 600, q: 0.6, gain: 0.08, attack: 0.05, dur: 0.5, delay: 0.08 });
+  },
   /** Biradan yudumlar */
   sip() {
     if (!ready()) return;

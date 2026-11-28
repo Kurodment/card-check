@@ -5,6 +5,7 @@ import {
 } from './cardTextures.js';
 import { makeChip, makeShoeModel } from './props.js';
 import { addRoom } from './room.js';
+import { addVices } from './vices.js';
 import { settings, ANIM_SCALE, PIXEL_LINES } from '../core/settings.js';
 import { sfx } from '../core/sfx.js';
 
@@ -59,12 +60,21 @@ uniform vec2 res;
 uniform float time;
 uniform float fx;
 uniform float grain;
+uniform float drunk;
+uniform float haze;
+uniform float clockT;
 varying vec2 vUv;
 float rand(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
-  gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0);
+  // Sarhoşluk: görüntü dalgalanır ve hafifçe çift görünür
+  vec2 uv = vUv;
+  uv += vec2(sin(uv.y * 5.0 + clockT * 1.1), cos(uv.x * 4.0 + clockT * 0.9)) * 0.007 * drunk;
+  vec3 base = texture2D(tDiffuse, uv).rgb;
+  vec2 ghostOff = vec2(sin(clockT * 0.7), cos(clockT * 0.53)) * 0.014 * drunk;
+  base = mix(base, texture2D(tDiffuse, uv + ghostOff).rgb, 0.4 * min(drunk, 1.0));
+  gl_FragColor = vec4(base, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   vec3 c = gl_FragColor.rgb;
@@ -74,10 +84,28 @@ void main() {
   c = mix(c, floor(c * levels + 0.5) / levels, fx);
   c += (rand(px + time * 91.7) - 0.5) * 0.06 * grain;
   c *= 1.0 - 0.07 * grain * fx * step(0.5, fract(px.y * 0.5));
+  // Duman: siyahlar griye açılır, üst taraf daha puslu
+  c = c * (1.0 - 0.3 * haze) + vec3(0.15, 0.14, 0.13) * haze * (0.45 + 0.55 * vUv.y);
   float d = length((vUv - 0.5) * vec2(1.0, 0.8));
-  c *= mix(1.0, smoothstep(0.82, 0.2, d) * 0.92 + 0.08, 0.9);
+  c *= mix(1.0, smoothstep(0.82 - 0.12 * min(drunk, 1.0), 0.2, d) * 0.92 + 0.08, 0.9);
   gl_FragColor = vec4(c, 1.0);
 }`;
+
+/** İçki/sigara kullanınca ekranın köşesinde kısa bir bilgi notu */
+let noteEl = null;
+let noteTimer = 0;
+function showViceNote(title, text) {
+  if (!noteEl) {
+    noteEl = document.createElement('aside');
+    noteEl.className = 'vice-note';
+    noteEl.setAttribute('role', 'status');
+    document.body.appendChild(noteEl);
+  }
+  noteEl.innerHTML = `<b>${title}</b>${text}`;
+  noteEl.classList.add('is-on');
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => noteEl.classList.remove('is-on'), 7500);
+}
 
 /**
  * Karanlık kulüp odası ve masa. Kart dağıtma, seçme (raycast), 3D'ye bağlı etiketler,
@@ -92,6 +120,7 @@ export async function createTable(container, opts = {}) {
     printZ = -1.0,
     shoe: showShoe = false,
     sign = 'KASA HEP KAZANIR',
+    vices: vicesAt = [2.75, 0, 1.15],
   } = opts;
 
   await Promise.all([
@@ -207,7 +236,12 @@ export async function createTable(container, opts = {}) {
   settings.onChange((k) => {
     if (!k || k === 'room') room.visible = settings.get('room');
     if (!k || k === 'habits') room.habits = settings.get('habits');
+    if (!k || k === 'vices') vices.visible = settings.get('vices');
   });
+  // Oyuncunun köşesi: bira, viski, sigara, puro
+  const vices = addVices({ scene, camera, at: vicesAt });
+  vices.visible = settings.get('vices');
+  vices.onFact = showViceNote;
   const rim = new THREE.PointLight(0x7a1a14, 6, 4, 2);
   rim.position.set(0.4, 2.0, -3.6);
   scene.add(rim);
@@ -259,6 +293,9 @@ export async function createTable(container, opts = {}) {
       time: { value: 0 },
       fx: { value: pixelOn ? 1 : 0 },
       grain: { value: settings.get('grain') ? 1 : 0 },
+      drunk: { value: 0 },
+      haze: { value: 0 },
+      clockT: { value: 0 },
     },
     vertexShader: POST_VERT,
     fragmentShader: POST_FRAG,
@@ -425,10 +462,14 @@ export async function createTable(container, opts = {}) {
   let hoverHandler = null;
   let cardPick = false;
   let hovered = null;
-  function hitTest(e) {
+  function aim(e) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
+  }
+  let viceTag = null;
+  function hitTest(e) {
+    aim(e);
     const targets = [...pickables.keys(), ...(cardPick ? cards : [])];
     for (const h of ray.intersectObjects(targets, true)) {
       let o = h.object;
@@ -438,6 +479,18 @@ export async function createTable(container, opts = {}) {
     return null;
   }
   canvas.addEventListener('pointermove', (e) => {
+    aim(e);
+    const v = vices.hit(ray);
+    if (v) {
+      if (viceTag?.id !== v) {
+        viceTag?.remove();
+        viceTag = tag(vices.objectOf(v), vices.items[v].name, { cls: 'tag--small', offset: [0, 0.4, 0] });
+        viceTag.id = v;
+      }
+      canvas.style.cursor = 'pointer';
+      return;
+    }
+    if (viceTag) { viceTag.remove(); viceTag = null; }
     const o = hitTest(e);
     if (o !== hovered) {
       hovered = o;
@@ -449,6 +502,13 @@ export async function createTable(container, opts = {}) {
     if (hovered) { hovered = null; hoverHandler?.(null, null); }
   });
   canvas.addEventListener('click', (e) => {
+    aim(e);
+    const v = vices.hit(ray);
+    if (v) {
+      if (viceTag) { viceTag.remove(); viceTag = null; }
+      vices.use(v);
+      return;
+    }
     const o = hitTest(e);
     if (o && pickHandler) pickHandler(o, pickables.get(o) ?? o.userData.card);
   });
@@ -511,6 +571,7 @@ export async function createTable(container, opts = {}) {
     }
     for (const u of updaters) u(dt, elapsed);
     room.update(dt, elapsed);
+    vices.update(dt, elapsed);
 
     // Lamba: hafif sallanma ve ara sıra titreme
     if (!calm) {
@@ -545,6 +606,9 @@ export async function createTable(container, opts = {}) {
     if (!visible) return;
     updateTags();
     post.uniforms.time.value = Math.floor(elapsed * 12) / 12;
+    post.uniforms.clockT.value = elapsed;
+    post.uniforms.drunk.value = Math.min(1.4, vices.effects.buzz);
+    post.uniforms.haze.value = vices.effects.haze;
     renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
