@@ -29,6 +29,6 @@ export function mountLayout() {
     footer.innerHTML = `
       <p>Card Check açık kaynaklı bir eğitim projesidir. Kart saymak matematiksel bir beceridir; kazanç garantisi vermez.
       Kaybetmeyi göze alamayacağın parayla oynama ve bulunduğun yerin yasalarına uy.</p>
-      <p><a href="https://github.com/Swonks/card-check">Kaynak kodu GitHub'da</a></p>`;
+      <p><a href="https://github.com/Kurodment/card-check">Kaynak kodu GitHub'da</a></p>`;
   }
 }
