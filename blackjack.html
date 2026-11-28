@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blackjack masası — Card Check</title>
+    <meta name="description" content="6 desteli gerçek bir blackjack masasında oyna, kartları say, koçtan anında geri bildirim al." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%238e1c1c'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23d9cfb8' stroke-width='3' stroke-dasharray='4 3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="blackjack">
+    <header id="site-header"></header>
+
+    <main>
+      <div class="g-stage" id="stage">
+        <div class="g-top">
+          <div class="g-stat"><span>Kasa</span><b id="g-bank">1.000</b></div>
+          <div class="g-stat"><span>Bahis</span><b id="g-bet">10</b></div>
+        </div>
+        <aside class="g-count" id="g-count" aria-label="Sayım">
+          <div><span>Akan sayım</span><b id="c-rc">0</b></div>
+          <div><span>Gerçek sayım</span><b id="c-tc">0</b></div>
+          <div><span>Kalan deste</span><b id="c-decks">6</b></div>
+          <div><span>Önerilen bahis</span><b id="c-bet">10</b></div>
+        </aside>
+        <div class="g-bar">
+          <p class="g-msg" id="g-msg" aria-live="polite"></p>
+          <div class="g-actions" id="g-actions"></div>
+        </div>
+      </div>
+
+      <section class="g-settings wrap" aria-labelledby="g-set-title">
+        <div>
+          <h2 id="g-set-title">Masa ayarları</h2>
+          <label class="g-check"><input type="checkbox" id="o-show" /> Sayımı göster <small>Kapatınca kendin saymak zorundasın.</small></label>
+          <label class="g-check"><input type="checkbox" id="o-coach" /> Koç <small>Her hamleden sonra temel stratejiye göre doğrusunu söyler.</small></label>
+          <label class="g-check"><input type="checkbox" id="o-devs" /> Sapmalar <small>Koç, gerçek sayıma göre değişen hamleleri de hesaba katar.</small></label>
+          <label class="g-check"><input type="checkbox" id="o-quiz" /> Her 5 elde sayımı sor</label>
+          <p class="g-rules">Kurallar: 6 deste, %75 penetrasyon, krupiye soft 17'de durur, blackjack 3:2, sigorta 2:1, split sonrası double serbest, en fazla 4 el, aslar bir kez bölünür ve tek kart alır. Teslim yok.</p>
+          <p class="g-keys">Klavye: <kbd>boşluk</kbd> dağıt / yeni el, <kbd>H</kbd> kart çek, <kbd>S</kbd> dur, <kbd>D</kbd> double, <kbd>P</kbd> böl.</p>
+        </div>
+        <div>
+          <h2>Bu oturum</h2>
+          <dl class="g-stats" id="g-stats"></dl>
+          <button class="btn btn--ghost" id="g-reset" type="button">Kasayı ve istatistikleri sıfırla</button>
+        </div>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/game.js"></script>
+  </body>
+</html>

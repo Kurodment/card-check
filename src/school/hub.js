@@ -42,6 +42,7 @@ export const STATIONS = [
     learn: ['Kapalı ve ortak kartlar', 'Bahis turları', 'Yüksek karttan royal floşa 10 el'],
     mins: 6,
   },
+  { id: 'masa', title: 'Sayarak oyna', desc: 'Gerçek bir blackjack masası: 6 deste, bahis, koç ve sayım paneli. Derslerde öğrendiğini burada uygula.', href: './blackjack.html' },
   { id: 'antrenman', title: 'Antrenman masası', desc: 'Sayım hızını ölç: deste sayımı, gerçek sayım, hızlı kart.', href: './antrenman.html' },
   { id: 'kitap', title: 'El kitabı', desc: 'Hi-Lo\'nun yazılı hali: strateji tablosu, sapmalar, bahis aralığı.', href: './hi-lo.html' },
 ];
@@ -167,6 +168,19 @@ const BUILDERS = {
     knob.position.set(0, 0.035, -0.28);
     g.add(body, knob);
   },
+  masa(T, g) {
+    const { THREE } = T;
+    const wood = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.5 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.8), wood);
+    body.position.y = 0.13;
+    body.castShadow = true;
+    const peek = T.makeCard(C('A♠'), false);
+    peek.position.set(0, 0.2, 0.42);
+    peek.rotation.x = -0.5;
+    g.add(body, peek);
+    for (let i = 0; i < 5; i++) g.add(T.chip(i % 2 ? 'black' : 'red', [0.45, i * 0.045, 0.25]));
+    g.rotation.y = -0.3;
+  },
   kitap(T, g) {
     const cover = labelTexture((ctx, w, h) => {
       ctx.fillStyle = '#4a1212';
@@ -206,8 +220,9 @@ export function layoutStations(stations, aspect) {
   const links = stations.filter((s) => !s.num);
   if (wide) {
     lessons.forEach((s, i) => s.group.position.set((i - 2) * 1.18, 0, -0.25));
-    links[0].group.position.set(-1.6, 0, 0.95);
-    links[1].group.position.set(1.6, 0, 0.95);
+    links[0].group.position.set(0, 0, 0.95);
+    links[1].group.position.set(-1.9, 0, 0.95);
+    links[2].group.position.set(1.9, 0, 0.95);
   } else {
     lessons.forEach((s, i) => {
       const row = i < 3 ? 0 : 1;
@@ -215,8 +230,7 @@ export function layoutStations(stations, aspect) {
       const k = row ? i - 3 : i;
       s.group.position.set((k - (n - 1) / 2) * 1.15, 0, -0.8 + row * 1.05);
     });
-    links[0].group.position.set(-0.7, 0, 1.25);
-    links[1].group.position.set(0.7, 0, 1.25);
+    links.forEach((s, i) => s.group.position.set((i - 1) * 1.05, 0, 1.25));
   }
   return wide
     ? { pos: [0, 2.75, 3.25], look: [0, 0, 0.05] }

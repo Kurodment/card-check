@@ -15,13 +15,14 @@ Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü
 | 5 | Renkli fişler | Poker temelleri: Texas Hold'em akışı, 10 el sıralaması |
 
 Ayrıca:
+- **Blackjack masası:** 6 desteli ayakkabı ve %75 penetrasyon. Bahis, kart çek/dur/double/böl ve sigorta var. Sayım paneli açılıp kapatılabiliyor. Koç her kararı temel stratejiye (isteğe bağlı olarak Hi-Lo sapmalarına) göre değerlendiriyor ve sayıma göre bahis öneriyor. İstenirse her 5 elde bir sayım sorusu geliyor.
 - **Antrenman masası:** deste sayımı, ıskarta kutusundan gerçek sayım tahmini, hızlı kart refleksi.
 - **El kitabı:** Hi-Lo'nun yazılı hali, tam strateji tablosu ve sapmalar.
 - İlerleme ve rekorlar tarayıcıda (localStorage) saklanır. Piksel efekti sayfanın altından kapatılabilir.
 
 ## Yol haritası
 
-- [ ] Sayımla birlikte tam blackjack simülasyonu
+- [x] Sayımla birlikte tam blackjack masası
 - [ ] Poker: başlangıç elleri, pozisyon, pot oranları, beklenen değer
 - [ ] Ses efektleri
 
