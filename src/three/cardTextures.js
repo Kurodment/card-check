@@ -577,18 +577,25 @@ export function backTexture() {
   return tex;
 }
 
-function noisy(size, color, amount, blotches = 0) {
+function noisy(size, color, amount, blotches = 0, dark = 0.22) {
   const c = canvas(size, size);
   const ctx = c.getContext('2d');
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, size, size);
+  // Lekeler kenardan taşarsa karşı kenardan devam eder: doku tekrar ederken dikiş görünmez
   for (let i = 0; i < blotches; i++) {
-    const x = Math.random() * size, y = Math.random() * size, r = 10 + Math.random() * size * 0.15;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(0,0,0,.22)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    const x0 = Math.random() * size, y0 = Math.random() * size, r = 10 + Math.random() * size * 0.15;
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        const x = x0 + dx, y = y0 + dy;
+        if (x + r < 0 || x - r > size || y + r < 0 || y - r > size) continue;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(0,0,0,${dark})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
   }
   const img = ctx.getImageData(0, 0, size, size);
   for (let i = 0; i < img.data.length; i += 4) {
@@ -603,7 +610,7 @@ function noisy(size, color, amount, blotches = 0) {
   return t;
 }
 
-export const feltTexture = () => noisy(512, '#24402f', 22, 14);
+export const feltTexture = () => noisy(1024, '#24402f', 22, 40, 0.12);
 export const woodTexture = () => noisy(256, '#3a2416', 26, 6);
 export const wallTexture = () => noisy(512, '#2a2622', 30, 30);
 

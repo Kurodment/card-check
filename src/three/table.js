@@ -125,7 +125,7 @@ export async function createTable(container, opts = {}) {
   // --- Masa --------------------------------------------------------------
   const TW = 6.4, TD = 3.6;
   const feltTex = feltTexture();
-  feltTex.repeat.set(6, 4);
+  feltTex.repeat.set(3, 2);
   const felt = new THREE.Mesh(
     new THREE.PlaneGeometry(TW, TD),
     new THREE.MeshStandardMaterial({ map: feltTex, roughness: 1 }),
