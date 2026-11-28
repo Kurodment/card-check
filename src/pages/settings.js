@@ -22,7 +22,8 @@ const GROUPS = [
     title: 'Sesli anlatım',
     items: [
       { key: 'voiceOn', type: 'toggle', label: 'Krupiyeyi sesli dinle', hint: 'Derslerde krupiyenin her cümlesi sesli okunur. Derste M tuşuyla da açıp kapatabilirsin.' },
-      { key: 'voiceName', type: 'voice', label: 'Ses', hint: 'Tarayıcında yüklü Türkçe sesler. Microsoft Edge’in "Natural" sesleri en doğal olanlardır.' },
+      { key: 'voiceFallback', type: 'toggle', label: 'Kaydı olmayan cümlelerde tarayıcı sesi kullan', hint: 'Derslerin sabit cümleleri stüdyo kalitesinde kayıtlı. Duruma göre değişen cümleler (ör. el sonuçları) için tarayıcının sesi kullanılır. Kapatırsan bu cümleler sadece yazı olarak kalır.' },
+      { key: 'voiceName', type: 'voice', label: 'Tarayıcı sesi', hint: 'Tarayıcında yüklü Türkçe sesler. Microsoft Edge’in "Natural" sesleri en doğal olanlardır.' },
       { key: 'voiceRate', type: 'range', label: 'Konuşma hızı', min: 0.7, max: 1.5, step: 0.1, fmt: (v) => `${Number(v).toFixed(1).replace('.', ',')}x` },
       { key: 'voiceVolume', type: 'range', label: 'Ses düzeyi', min: 0.1, max: 1, step: 0.1, fmt: (v) => `%${Math.round(v * 100)}` },
       { key: 'voiceAuto', type: 'toggle', label: 'Konuşma bitince otomatik geç', hint: 'Açıkken dersi hiç dokunmadan dinleyebilirsin; soru gelince seni bekler.' },

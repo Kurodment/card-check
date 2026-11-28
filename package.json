@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "voice": "node scripts/voice-generate.mjs",
+    "voice:check": "node scripts/voice-generate.mjs --dry"
   },
   "dependencies": {
     "three": "^0.187.0"

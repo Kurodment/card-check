@@ -15,6 +15,7 @@ export const DEFAULTS = {
   voiceVolume: 1,
   voiceAuto: false, // konuşma bitince otomatik devam
   voiceGame: true, // blackjack masasında koçu seslendir
+  voiceFallback: true, // kaydı olmayan cümlelerde tarayıcı sesi
   // Dersler
   typeSpeed: 'normal', // yavas | normal | hizli | aninda
   textSize: 'normal', // normal | buyuk

@@ -1,46 +1,23 @@
-// Sesli anlatım: tarayıcının konuşma motoru (Web Speech API) ile Türkçe okuma.
+// Sesli anlatım.
+// Her metin cümlelere bölünür. Önceden kaydedilmiş (ElevenLabs) bir cümle varsa o dosya çalınır,
+// yoksa tarayıcının konuşma motoru (Web Speech API) okur.
 import { settings } from './settings.js';
 
-const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
-export const voiceSupported = !!synth;
+const hasWindow = typeof window !== 'undefined';
+const synth = hasWindow ? window.speechSynthesis : null;
+export const voiceSupported = !!synth || (hasWindow && typeof Audio !== 'undefined');
 
 const SUITS = { '♠': 'maça', '♥': 'kupa', '♦': 'karo', '♣': 'sinek' };
 const RANKS = { A: 'as', J: 'vale', Q: 'kız', K: 'papaz' };
 
-// İngilizce terimlerin Türkçe ses motorunda doğru okunması için
-const SAY_AS = [
-  [/Blackjack/gi, 'blekcek'],
-  [/Hi-Lo/g, 'hay lo'],
-  [/Texas Hold'em/g, 'teksas holdem'],
-  [/\brunning count\b/gi, 'raning kaunt'],
-  [/\bhit\b/g, 'hit'],
-  [/\bstand\b/g, 'stend'],
-  [/\bpush\b/g, 'puş'],
-  [/\bcheck\b/g, 'çek'],
-  [/\bcall\b/g, 'kol'],
-  [/\braise\b/g, 'reyz'],
-  [/\bfold\b/g, 'fold'],
-  [/\bbet\b/g, 'bet'],
-  [/\bturn\b/g, 'törn'],
-  [/\briver\b/g, 'rivır'],
-  [/\bJack\b/g, 'cek'],
-  [/\bQueen\b/g, 'kuin'],
-  [/\bKing\b/g, 'king'],
-  [/\bJoker\b/g, 'joker'],
-  [/\bdouble\b/gi, 'dabıl'],
-  [/\bsplit\b/gi, 'split'],
-];
-
-/** Ekrandaki metni ses motoru için okunabilir hale getirir. */
-export function toSpeech(text) {
+/** Ekrandaki metni sembolsüz, okunabilir Türkçe metne çevirir (kayıtlar ve anahtarlar bunu kullanır). */
+export function normalize(text) {
   let t = String(text)
     .replace(/<[^>]+>/g, ' ')
     .replace(/\*\*/g, '');
-  // Kart gösterimi: "7♥" → "kupa 7", "K♠" → "maça papaz"
   t = t.replace(/(10|[2-9AJQK])([♠♥♦♣])/g, (_, r, s) => `${SUITS[s]} ${RANKS[r] ?? r}`);
   t = t.replace(/[♠♥♦♣]/g, (s) => SUITS[s]);
-  for (const [re, say] of SAY_AS) t = t.replace(re, say);
-  t = t
+  return t
     .replace(/%\s?(\d)/g, 'yüzde $1')
     .replace(/(\d+)\s?×\s?(\d+)/g, '$1 çarpı $2')
     .replace(/(\d+)\s?÷\s?(\d+)/g, '$1 bölü $2')
@@ -54,10 +31,59 @@ export function toSpeech(text) {
     .replace(/ [−-] /g, ' eksi ')
     .replace(/→|▶|✓/g, ', ')
     .replace(/\s+/g, ' ')
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/^,\s*/, '')
     .trim();
-  return t;
 }
 
+// Tarayıcı sesi İngilizce kelimeleri yanlış okur; sadece onun için okunuş düzeltmesi.
+const SAY_AS = [
+  [/Blackjack/gi, 'blekcek'],
+  [/Hi-Lo/g, 'hay lo'],
+  [/Texas Hold'em/g, 'teksas holdem'],
+  [/\brunning count\b/gi, 'raning kaunt'],
+  [/\bstand\b/g, 'stend'],
+  [/\bpush\b/g, 'puş'],
+  [/\bcheck\b/g, 'çek'],
+  [/\bcall\b/g, 'kol'],
+  [/\braise\b/g, 'reyz'],
+  [/\bturn\b/g, 'törn'],
+  [/\briver\b/g, 'rivır'],
+  [/\bJack\b/g, 'cek'],
+  [/\bQueen\b/g, 'kuin'],
+  [/\bdouble\b/gi, 'dabıl'],
+];
+const phonetic = (t) => SAY_AS.reduce((s, [re, say]) => s.replace(re, say), t);
+
+/** Normalleştirilmiş metni cümlelere böler. Kayıt anahtarları bu cümlelerdir. */
+export function sentences(text) {
+  const t = normalize(text);
+  return (t.match(/[^.!?…]+[.!?…]*/g) ?? [])
+    .map((s) => s.trim())
+    .filter((s) => /[\p{L}\d]/u.test(s));
+}
+
+/** Cümlenin kayıt anahtarı (FNV-1a, 32 bit) */
+export function clipKey(sentence) {
+  let h = 0x811c9dc5;
+  for (const ch of sentence) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+// --- Kayıtlar ------------------------------------------------------------------
+let manifest = null;
+const manifestReady = hasWindow
+  ? fetch('./voice/manifest.json')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((m) => (manifest = m))
+      .catch(() => (manifest = {}))
+  : Promise.resolve({});
+const hasClip = (key) => !!manifest?.clips?.[key];
+
+// --- Tarayıcı sesi ---------------------------------------------------------------
 let voicesCache = [];
 function loadVoices() {
   if (!synth) return [];
@@ -68,79 +94,101 @@ if (synth) {
   loadVoices();
   synth.addEventListener?.('voiceschanged', loadVoices);
 }
-
-/** Türkçe sesler; doğal (online/neural) olanlar önce. */
 export function turkishVoices() {
   const list = (voicesCache.length ? voicesCache : loadVoices()).filter((v) => v.lang?.toLowerCase().startsWith('tr'));
   const score = (v) => (/natural|online|neural/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
   return list.sort((a, b) => score(a) - score(b));
 }
-
 export function onVoicesReady(fn) {
   if (!synth) return;
   if (synth.getVoices().length) fn();
   synth.addEventListener?.('voiceschanged', fn);
 }
-
 function pickVoice() {
   const name = settings.get('voiceName');
   const tr = turkishVoices();
   return (name && tr.find((v) => v.name === name)) || tr[0] || null;
 }
 
-// Chrome uzun metinlerde ~15 sn sonra susabiliyor; cümle cümle sıraya koyuyoruz.
-function chunks(text) {
-  const parts = text.match(/[^.!?…]+[.!?…]*/g) ?? [text];
-  const out = [];
-  for (const p of parts) {
-    const s = p.trim();
-    if (!s) continue;
-    if (out.length && (out[out.length - 1] + ' ' + s).length < 160) out[out.length - 1] += ' ' + s;
-    else out.push(s);
-  }
-  return out;
+// --- Oynatma -----------------------------------------------------------------------
+let token = 0;
+let audio = null;
+let queueTail = Promise.resolve();
+
+function playClip(key, my) {
+  return new Promise((resolve) => {
+    if (my !== token) return resolve(false);
+    audio = new Audio(`./voice/${key}.mp3`);
+    audio.volume = settings.get('voiceVolume');
+    audio.playbackRate = settings.get('voiceRate');
+    audio.preservesPitch = true;
+    audio.onended = () => resolve(true);
+    audio.onerror = () => resolve(false);
+    audio.play().catch(() => resolve(false));
+  });
 }
 
-let token = 0;
+function speakSynth(text, my) {
+  return new Promise((resolve) => {
+    if (!synth || my !== token) return resolve(false);
+    const v = pickVoice();
+    const u = new SpeechSynthesisUtterance(phonetic(text));
+    u.lang = v?.lang ?? 'tr-TR';
+    if (v) u.voice = v;
+    u.rate = settings.get('voiceRate');
+    u.volume = settings.get('voiceVolume');
+    u.onend = () => resolve(true);
+    u.onerror = () => resolve(false);
+    synth.speak(u);
+  });
+}
+
+async function playAll(list, my) {
+  await manifestReady;
+  for (const s of list) {
+    if (my !== token) return false;
+    const key = clipKey(s);
+    if (hasClip(key)) await playClip(key, my);
+    else if (settings.get('voiceFallback')) await speakSynth(s, my);
+  }
+  return my === token;
+}
+
+function halt() {
+  synth?.cancel();
+  if (audio) {
+    audio.pause();
+    audio = null;
+  }
+}
 
 export const voice = {
   get enabled() {
     return voiceSupported && settings.get('voiceOn');
   },
-  /** Metni okur. Önceki okumayı keser. Bittiğinde (ya da kesildiğinde) çözülen bir Promise döner. */
+  /**
+   * Metni okur. Varsayılan olarak önceki okumayı keser; queue:true ise sıraya ekler.
+   * Bittiğinde true, kesilirse false ile çözülen bir Promise döner.
+   */
   say(text, { force = false, queue = false } = {}) {
     if (!voiceSupported || (!force && !settings.get('voiceOn'))) return Promise.resolve(false);
-    if (!queue || !synth.speaking) {
+    const list = sentences(text);
+    if (!list.length) return Promise.resolve(false);
+    if (!queue) {
       token++;
-      synth.cancel();
+      halt();
+      queueTail = Promise.resolve();
     }
     const my = token;
-    const spoken = toSpeech(text);
-    if (!spoken) return Promise.resolve(false);
-    const v = pickVoice();
-    const list = chunks(spoken);
-    return new Promise((resolve) => {
-      let i = 0;
-      const next = () => {
-        if (my !== token) return resolve(false);
-        if (i >= list.length) return resolve(true);
-        const u = new SpeechSynthesisUtterance(list[i++]);
-        u.lang = v?.lang ?? 'tr-TR';
-        if (v) u.voice = v;
-        u.rate = settings.get('voiceRate');
-        u.volume = settings.get('voiceVolume');
-        u.onend = next;
-        u.onerror = () => resolve(false);
-        synth.speak(u);
-      };
-      next();
-    });
+    const run = queueTail.then(() => playAll(list, my));
+    queueTail = run;
+    return run;
   },
   stop() {
     token++;
-    synth?.cancel();
+    halt();
+    queueTail = Promise.resolve();
   },
 };
 
-// Sayfadan çıkınca konuşma da kesilsin.
-if (typeof window !== 'undefined') window.addEventListener('pagehide', () => voice.stop());
+if (hasWindow) window.addEventListener('pagehide', () => voice.stop());
