@@ -1,6 +1,7 @@
 import '../style.css';
 import './game.css';
-import { mountLayout } from '../layout.js';
+import { mountLayout, showBadges } from '../layout.js';
+import { checkBadges } from '../core/train.js';
 import { createTable } from '../three/table.js';
 import { makeTray } from '../three/tray.js';
 import { makeShoe, hiLo, fmtCount } from '../core/deck.js';
@@ -428,6 +429,7 @@ async function round() {
 async function finish(text) {
   S.hands++;
   persist();
+  showBadges(checkBadges());
   updateHud();
   const prev = $('g-msg').textContent;
   $('g-msg').innerHTML = fmt(OPT.coach && prev && !prev.startsWith('Önerilen') ? `${text} <span class="g-prev">${fmt(prev)}</span>` : text);

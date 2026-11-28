@@ -175,6 +175,7 @@ const DATA = [
   [STORAGE.game, 'Blackjack kasasını ve istatistiklerini sıfırla', 'Kasa başlangıç miktarına döner.'],
   [STORAGE.poker, 'Poker fişlerini ve istatistiklerini sıfırla', 'Masaya başlangıç fişiyle yeniden oturursun.'],
   [STORAGE.resume, 'Yarım kalan dersi unut', 'Masa, kaldığın yeri hatırlamaz.'],
+  [STORAGE.train, 'Antrenman geçmişini, serini ve rozetlerini sil', 'Grafikler, günlük seri, zayıf noktalar ve rozetler silinir.'],
 ];
 document.getElementById('settings-data').innerHTML = DATA.map(
   ([key, label, hint]) => `<div class="set-row"><span class="set-row__text"><b>${label}</b><small>${hint}</small></span><button type="button" class="btn btn--ghost" data-clear="${key}">Sıfırla</button></div>`,

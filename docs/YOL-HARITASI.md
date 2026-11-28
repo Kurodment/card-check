@@ -12,6 +12,7 @@ Bu belge, sitenin kendi tarzında (karanlık kulüp odası, pikselli 3D, sesli k
 - **Aşama 2 bitti (28 Kasım):** `poker.html`: Texas Hold'em, 3–5 bot (sıkı / gevşek / dengeli), yan potlar, düğme ve körler. El değerlendirici, botlar ve pot dağıtımı `src/core/poker.js` içinde, tarayıcısız test ediliyor (50 ellik otomatik oyun ve all-in testleri, toplam fiş her elde korunuyor). Koç ve hesap paneli Poker stratejisi dersindeki kuralları kullanıyor. Ana masada "Pokerde oyna" eşyası, menüde Poker masası, Ayarlar'da Poker bölümü.
 - **Aşama 3 bitti (28 Kasım):** 4 yeni ders (7 Sapmalar, 8 Kasa ve risk, 9 Masada sayma, 10 El okuma ve olasılık). Masada 10 durak: genişte iki sıra, telefonda 2 × 5. Testler ve tarayıcıda baştan sona otomatik koşu hatasız.
 - Ses: masa konuşmaları, 1, 2, 3, 5. dersler ve oyun masaları yeni sesle (Adilcan). Kalanlar kredi takviminde.
+- **Aşama 4 bitti (28 Kasım):** Antrenmanda 4 yeni mod (Günlük 12 soru ve gün serisi, Sapma, Deste tahmini, Poker oranları). Yanlış yapılan durumlar ağırlıklı olarak tekrar sorulur. Yeni İlerleme sayfası: özet, dersler, 11 rozet, mod başına doğruluk grafiği, zorlanılan durumlar, masa ve rekor istatistikleri. Kazanılan rozetler köşede bildirim olarak çıkar ve ana masanın ön kenarında altın madalyon olarak durur. Veriler `cardcheck.train.v1`'de; Ayarlar'dan silinebilir.
 
 ## Değişmez kurallar
 
@@ -68,11 +69,11 @@ Her ders için seslendirme (kredi kuralına uyarak) ve hub'da yeni eşya.
 
 ## Aşama 4: Antrenmanı oyunlaştırma
 
-- [ ] **Günlük antrenman:** her gün 5 dakikalık karışık set (sayım hızı, gerçek sayım, sapma kararı, poker oran sorusu). Seri (kaç gün üst üste) sayacı.
-- [ ] **Tekrar sistemi:** yanlış yapılan sorular (ör. "16'ya karşı 10") daha sık sorulur.
-- [ ] **Yeni antrenman modları:** sapma kararı alıştırması, çift kart sayma (iki kart birden), ıskarta tablasından kalan deste tahmini, poker out sayma.
-- [ ] **İstatistik sayfası:** her mod için en iyi süre, doğruluk, gelişim grafiği (Canvas, sitenin pikselli tarzında).
-- [ ] **Rozetler:** "İlk 6 deste hatasız", "100 el temel strateji %95" gibi, masada küçük 3D madalyonlar olarak.
+- [x] **Günlük antrenman:** her gün 5 dakikalık karışık set (sayım hızı, gerçek sayım, sapma kararı, poker oran sorusu). Seri (kaç gün üst üste) sayacı.
+- [x] **Tekrar sistemi:** yanlış yapılan sorular (ör. "16'ya karşı 10") daha sık sorulur.
+- [x] **Yeni antrenman modları:** sapma kararı alıştırması, çift kart sayma (iki kart birden), ıskarta tablasından kalan deste tahmini, poker out sayma.
+- [x] **İstatistik sayfası:** her mod için en iyi süre, doğruluk, gelişim grafiği (Canvas, sitenin pikselli tarzında).
+- [x] **Rozetler:** "İlk 6 deste hatasız", "100 el temel strateji %95" gibi, masada küçük 3D madalyonlar olarak.
 
 **Bitti sayılma:** veriler localStorage'da, Ayarlar'daki "verileri sıfırla" bunları da siliyor, mobilde de kullanılabilir.
 

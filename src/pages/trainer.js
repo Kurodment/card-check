@@ -4,6 +4,10 @@ import { mountLayout } from '../layout.js';
 import { createTable } from '../three/table.js';
 import { makeTray } from '../three/tray.js';
 import { makeShoe, makeDeck, shuffle, randomCard, hiLo, fmtCount, domCard, stats } from '../core/deck.js';
+import { makeQuestion, dailySet } from '../core/drills.js';
+import { train, checkBadges } from '../core/train.js';
+import { showBadges } from '../layout.js';
+import { sfx } from '../core/sfx.js';
 
 mountLayout();
 
@@ -62,7 +66,8 @@ async function setMode(next) {
   mode = next;
   session++;
   tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === next)));
-  panels.forEach((p) => (p.hidden = p.dataset.panel !== next));
+  const quizMode = next in QUIZ;
+  panels.forEach((p) => (p.hidden = p.dataset.panel !== (quizMode ? 'soru' : next)));
   hud.textContent = '';
   tray.visible = next === 'gercek';
   moveCamera(next === 'gercek' ? SIDE_VIEW : next === 'hizli' ? CLOSE_VIEW : TOP_VIEW);
@@ -70,6 +75,7 @@ async function setMode(next) {
   if (next === 'gercek') newTrueCount();
   if (next === 'hizli') resetQuick();
   if (next === 'sayim') resetCount();
+  if (quizMode) resetQuiz();
   history.replaceState(null, '', `#${next}`);
 }
 tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode)));
@@ -149,6 +155,8 @@ $('s-answer').addEventListener('submit', (e) => {
   }
   stats.save(patch);
   renderRecords();
+  train.session('sayim', { right: ok ? 1 : 0, total: 1, ms: Math.round((elapsed * 1000) / dealt.length) });
+  showBadges(checkBadges());
 
   let rc = 0;
   const trail = dealt
@@ -200,6 +208,8 @@ $('g-answer').addEventListener('submit', (e) => {
   const s = stats.load();
   if (tcStreak > (s.tcBest || 0)) stats.save({ tcBest: tcStreak });
   renderRecords();
+  train.session('gercek', { right: ok ? 1 : 0, total: 1 });
+  showBadges(checkBadges());
   const n = (x) => String(x).replace('.', ',');
   $('g-result').innerHTML = `
     <p class="result__head" data-state="${ok ? 'ok' : 'bad'}">${ok ? 'Doğru' : 'Yanlış'}: gerçek sayım ${fmtCount(floor)}.</p>
@@ -264,6 +274,8 @@ async function quickEnd() {
     record = '<p class="result__record">Yeni rekor (hatasız tur).</p>';
   }
   renderRecords();
+  train.session('hizli', { right: q.right, total: QUICK_N, ms: avg });
+  showBadges(checkBadges());
   hud.textContent = `${q.right} / ${QUICK_N} doğru`;
   $('h-result').innerHTML = `
     <p class="result__head" data-state="${q.right === QUICK_N ? 'ok' : 'bad'}">${q.right} / ${QUICK_N} doğru, ortalama ${avg} ms.</p>
@@ -293,10 +305,179 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// 4. Soru modları: günlük, sapma, deste tahmini, poker oranları
+const QUIZ = {
+  gunluk: {
+    title: 'Günlük antrenman',
+    desc: '12 karışık soru, yaklaşık 5 dakika: kart değeri, yığın sayımı, gerçek sayım, temel strateji, sapma, deste tahmini ve poker oranları. Her gün yaparsan serin büyür. Yanlış yaptığın sorular sonraki turlarda daha sık gelir.',
+    kinds: () => dailySet(12),
+  },
+  sapma: {
+    title: 'Sapma kararı',
+    desc: 'El, krupiyenin kartı ve gerçek sayım. Sapmanın eşiği geldiyse uygula, gelmediyse temel stratejiyle oyna. 10 soru.',
+    kinds: () => Array(10).fill('sapma'),
+  },
+  deste: {
+    title: 'Deste tahmini',
+    desc: 'Gerçek sayımın ilk adımı: ıskarta tablasına bakıp kaç deste kaldığını tahmin etmek. 10 soru.',
+    kinds: () => Array(10).fill('deste'),
+  },
+  poker: {
+    title: 'Poker oranları',
+    desc: 'Flop’ta out say, sonra pot oranını hesapla. Poker stratejisi ve El okuma derslerinin pratiği. 10 soru.',
+    kinds: () => ['out', 'oran', 'out', 'oran', 'out', 'oran', 'out', 'out', 'oran', 'out'],
+  },
+};
+let quiz = null;
+let qKeys = {};
+
+function resetQuiz() {
+  const cfg = QUIZ[mode];
+  quiz = null;
+  $('q-title').textContent = cfg.title;
+  $('q-desc').textContent = cfg.desc;
+  $('q-box').hidden = true;
+  $('q-result').innerHTML = '';
+  $('q-start').hidden = false;
+  $('q-start').textContent = 'Başla';
+  const st = $('q-streak');
+  st.hidden = mode !== 'gunluk';
+  if (mode === 'gunluk') {
+    const d = train.dailyState();
+    st.innerHTML = d.doneToday
+      ? `Bugünkü antrenmanı yaptın. Seri: <b>${d.streak} gün</b>. İstersen tekrar çöz.`
+      : d.streak
+        ? `Seri: <b>${d.streak} gün</b>. Bugün de yaparsan ${d.streak + 1} olur.`
+        : 'Bugün başla, seri tutmaya başla.';
+  }
+}
+
+/** Sorunun masadaki görüntüsü */
+async function showVisual(v) {
+  await table.clear({ duration: 0.15 });
+  const at = (x, z) => [x, undefined, z];
+  if (v.tray !== undefined) {
+    tray.visible = true;
+    const from = tray.userData.current ?? 0;
+    tray.userData.current = v.tray;
+    table.tween(0.5, (p) => tray.userData.setHeight(from + (v.tray - from) * p), table.ease.inOutCubic);
+    moveCamera(SIDE_VIEW);
+  } else {
+    tray.visible = false;
+    moveCamera(TOP_VIEW);
+  }
+  if (v.cards) {
+    const n = v.cards.length;
+    for (let i = 0; i < n; i++) await table.deal(v.cards[i], { to: at((i - (n - 1) / 2) * 0.74, 0.25), duration: 0.18 });
+  }
+  if (v.player) {
+    await table.deal(v.player[0], { to: at(-0.2, 0.75), duration: 0.2 });
+    await table.deal(v.dealer, { to: at(-0.2, -0.45), duration: 0.2 });
+    await table.deal(v.player[1], { to: at(0.22, 0.75), duration: 0.2 });
+    await table.deal({ rank: '2', suit: '♣' }, { to: at(0.22, -0.45), duration: 0.2, faceUp: false });
+  }
+  if (v.tc !== undefined) table.tag(new THREE.Vector3(0.02, 0, 0.15), `GERÇEK SAYIM <b>${fmtCount(v.tc)}</b>`, { cls: 'tag--count tag--inline' });
+  if (v.board) {
+    for (let i = 0; i < v.board.length; i++) await table.deal(v.board[i], { to: at((i - 2) * 0.74, -0.2), duration: 0.18 });
+    for (let i = 0; i < v.hole.length; i++) await table.deal(v.hole[i], { to: at((i - 0.5) * 0.7, 0.85), duration: 0.18 });
+  }
+}
+
+const bold = (t) => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const waitClick = (el) => new Promise((resolve) => el.addEventListener('click', resolve, { once: true }));
+
+async function runQuiz() {
+  const my = ++session;
+  const kinds = QUIZ[mode].kinds();
+  quiz = { right: 0, total: kinds.length, times: [], misses: [] };
+  $('q-start').hidden = true;
+  $('q-box').hidden = false;
+  $('q-result').innerHTML = '';
+  for (let i = 0; i < kinds.length; i++) {
+    if (my !== session) return;
+    const q = makeQuestion(kinds[i], Math.random, train.load().weak);
+    $('q-progress').textContent = `Soru ${i + 1} / ${kinds.length}${q.repeat ? ' • daha önce zorlandığın bir durum' : ''}`;
+    $('q-prompt').innerHTML = bold(q.prompt);
+    $('q-why').textContent = '';
+    $('q-next').hidden = true;
+    const box = $('q-options');
+    box.innerHTML = '';
+    await showVisual(q.visual);
+    if (my !== session) return;
+    const t0 = performance.now();
+    const chosen = await new Promise((resolve) => {
+      qKeys = {};
+      q.options.forEach((o, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn q-opt';
+        b.innerHTML = `<kbd>${k + 1}</kbd>${o.label}`;
+        b.addEventListener('click', () => resolve(o));
+        box.appendChild(b);
+        qKeys[String(k + 1)] = b;
+      });
+      box.firstChild?.focus({ preventScroll: true });
+    });
+    qKeys = {};
+    if (my !== session) return;
+    quiz.times.push(performance.now() - t0);
+    const right = q.options.find((o) => o.correct);
+    const ok = chosen === right;
+    train.answer(q.key, ok);
+    [...box.children].forEach((b, k) => {
+      b.disabled = true;
+      if (q.options[k] === right) b.classList.add('is-right');
+      else if (q.options[k] === chosen) b.classList.add('is-wrong');
+    });
+    if (ok) {
+      quiz.right++;
+      sfx.good();
+    } else {
+      sfx.bad();
+      quiz.misses.push(q.prompt.replace(/\*\*/g, ''));
+    }
+    $('q-why').innerHTML = `${ok ? 'Doğru.' : `Doğrusu: <b>${right.label}</b>.`} ${bold(right.why ?? '')}`;
+    $('q-next').hidden = false;
+    $('q-next').focus({ preventScroll: true });
+    await waitClick($('q-next'));
+  }
+  if (my !== session) return;
+  const avg = Math.round(quiz.times.reduce((a, b) => a + b, 0) / quiz.times.length / 100) / 10;
+  train.session(mode, { right: quiz.right, total: quiz.total, ms: Math.round(avg * 1000) });
+  showBadges(checkBadges());
+  const d = train.dailyState();
+  $('q-box').hidden = true;
+  $('q-start').hidden = false;
+  $('q-start').textContent = 'Tekrar başla';
+  await table.clear({ duration: 0.25 });
+  tray.visible = false;
+  moveCamera(TOP_VIEW);
+  hud.textContent = `${quiz.right} / ${quiz.total}`;
+  const good = quiz.right >= quiz.total * 0.7;
+  $('q-result').innerHTML = `
+    <p class="result__head" data-state="${good ? 'ok' : 'bad'}">${quiz.right} / ${quiz.total} doğru, soru başına ${String(avg).replace('.', ',')} sn.</p>
+    ${mode === 'gunluk' ? `<p>Günlük seri: <b>${d.streak} gün</b> (en iyi ${d.best}).</p>` : ''}
+    ${quiz.misses.length ? `<p>Zorlandıkların sonraki turlarda daha sık gelecek:</p><ul class="q-misses">${quiz.misses.map((m) => `<li>${m}</li>`).join('')}</ul>` : '<p>Hatasız. Bir sonraki tur aynı türden yeni sorular getirir.</p>'}`;
+  if (mode === 'gunluk') $('q-streak').innerHTML = `Bugünkü antrenmanı yaptın. Seri: <b>${d.streak} gün</b>.`;
+}
+$('q-start').addEventListener('click', runQuiz);
+window.addEventListener('keydown', (e) => {
+  if (!(mode in QUIZ) || e.target.matches('input, select, textarea')) return;
+  if (qKeys[e.key]) {
+    e.preventDefault();
+    qKeys[e.key].click();
+  } else if (e.key === 'Enter' && !$('q-next').hidden && document.activeElement !== $('q-next')) {
+    e.preventDefault();
+    $('q-next').click();
+  }
+});
+
 // Başlangıç modu URL'den
+const MODES = ['gunluk', 'sayim', 'gercek', 'hizli', 'sapma', 'deste', 'poker'];
 const initial = location.hash.slice(1);
-setMode(['sayim', 'gercek', 'hizli'].includes(initial) ? initial : 'sayim');
+setMode(MODES.includes(initial) ? initial : 'sayim');
 window.addEventListener('hashchange', () => {
   const m = location.hash.slice(1);
-  if (m !== mode && ['sayim', 'gercek', 'hizli'].includes(m)) setMode(m);
+  if (m !== mode && MODES.includes(m)) setMode(m);
 });

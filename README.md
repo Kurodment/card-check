@@ -24,6 +24,7 @@ Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü
 | 10 | Kapalı kartlar ve "?" | El okuma ve olasılık: aralık, out tablosu, şüpheli out'lar, ileride kazanılacak para |
 
 Ayrıca:
+- **Antrenman ve ilerleme:** deste sayımı, gerçek sayım, hızlı kart, günlük karışık set (gün serisi), sapma kararı, deste tahmini ve poker oranları. Yanlış yapılan durumlar daha sık sorulur. İlerleme sayfasında grafikler, 11 rozet ve masa istatistikleri var.
 - **Poker masası:** Texas Hold'em, 3–5 bota karşı (sıkı, gevşek, dengeli). Yan potlar dahil tam kurallar. Koç her kararda başlangıç elini, yerini, out sayısını ve pot oranını hesaba katar; hesap paneli gereken şansı ve tahmini şansını gösterir.
 - **Blackjack masası:** 6 desteli ayakkabı ve %75 penetrasyon. Bahis, kart çek/dur/double/böl ve sigorta var. Sayım paneli açılıp kapatılabiliyor. Koç her kararı temel stratejiye (isteğe bağlı olarak Hi-Lo sapmalarına) göre değerlendiriyor ve sayıma göre bahis öneriyor. İstenirse her 5 elde bir sayım sorusu geliyor.
 - **Antrenman masası:** deste sayımı, ıskarta kutusundan gerçek sayım tahmini, hızlı kart refleksi.
@@ -41,7 +42,7 @@ Ayrıntılı plan: [docs/YOL-HARITASI.md](docs/YOL-HARITASI.md)
 - [x] Poker dersleri ve botlara karşı poker masası
 - [x] Ses efektleri ve sesli anlatım
 - [x] Sapmalar, kasa yönetimi, kumarhane pratiği ve el okuma dersleri
-- [ ] Günlük antrenman, rozetler, istatistik sayfası
+- [x] Günlük antrenman, rozetler, ilerleme sayfası
 
 ## Geliştirme
 

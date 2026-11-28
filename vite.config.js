@@ -13,6 +13,7 @@ export default defineConfig({
         main: r('./index.html'),
         hilo: r('./hi-lo.html'),
         poker: r('./poker.html'),
+        istatistik: r('./istatistik.html'),
         antrenman: r('./antrenman.html'),
         blackjack: r('./blackjack.html'),
         ayarlar: r('./ayarlar.html'),

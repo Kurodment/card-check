@@ -59,3 +59,21 @@
   .trainer__grid { grid-template-columns: 1fr; }
   .stage { height: 52vh; }
 }
+
+/* Soru modları */
+.q-streak { font-family: var(--pixel); font-size: 1.4rem; color: var(--sodium); }
+.q-streak b { color: var(--bone); font-weight: 400; }
+.q-box { margin-top: 0.8rem; }
+.q-progress { font-family: var(--pixel); font-size: 1.2rem; color: var(--bone-dim); margin: 0 0 0.3rem; }
+.q-prompt { font-size: var(--step-0); color: var(--bone); margin: 0 0 0.7rem; }
+.q-prompt b { color: var(--sodium); }
+.q-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.4rem; }
+.q-opt { justify-content: flex-start; gap: 0.5rem; font-family: var(--pixel); font-size: 1.5rem; min-height: 2.8rem; }
+.q-opt kbd { font-size: 0.9rem; }
+.q-opt.is-right { border-color: var(--plus); color: var(--plus); opacity: 1; }
+.q-opt.is-wrong { border-color: var(--minus); color: var(--minus); opacity: 1; }
+.q-why { margin: 0.7rem 0 0; color: var(--bone); font-size: var(--step--1); min-height: 1.4em; }
+.q-why b { color: var(--sodium); }
+.q-misses { padding-left: 1.1rem; font-size: var(--step--1); color: var(--bone-dim); }
+.trainer__more { margin-top: 1rem; font-size: var(--step--1); }
+.tag--count.tag--inline { flex-direction: row; gap: 0.5rem; align-items: baseline; font-size: 1.3rem; }

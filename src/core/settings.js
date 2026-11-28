@@ -80,4 +80,5 @@ export const STORAGE = {
   game: 'cardcheck.game.v1',
   poker: 'cardcheck.poker.v1',
   resume: 'cardcheck.resume.v1',
+  train: 'cardcheck.train.v1',
 };

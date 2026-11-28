@@ -1,7 +1,8 @@
 import '../style.css';
 import './game.css';
 import './poker.css';
-import { mountLayout } from '../layout.js';
+import { mountLayout, showBadges } from '../layout.js';
+import { checkBadges } from '../core/train.js';
 import { createTable } from '../three/table.js';
 import { makeDealerButton, makeBetStack } from '../three/props.js';
 import { settings, STORAGE } from '../core/settings.js';
@@ -426,6 +427,7 @@ async function oneHand() {
   S.net += diff;
   if ((out?.payouts.get(0) ?? 0) > 0) S.won++;
   persist();
+  showBadges(checkBadges());
   updateHud();
 }
 

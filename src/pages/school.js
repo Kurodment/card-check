@@ -1,11 +1,13 @@
 import '../style.css';
 import './school.css';
-import { mountLayout } from '../layout.js';
+import { mountLayout, showBadges } from '../layout.js';
+import { checkBadges, train } from '../core/train.js';
 import { createTable } from '../three/table.js';
 import { settings } from '../core/settings.js';
 import { voice, voiceSupported } from '../core/voice.js';
 import { Lesson, Abort } from '../school/engine.js';
-import { buildStations, layoutStations, progress, STATIONS } from '../school/hub.js';
+import { buildStations, layoutStations, progress, STATIONS, makeMedal } from '../school/hub.js';
+import { BADGES } from '../core/train.js';
 
 mountLayout();
 
@@ -36,9 +38,30 @@ const dom = {
 
 const T = await createTable($('stage'), { camera: [0, 3.4, 7.8], target: [0, 0.3, 0] });
 const stations = buildStations(T);
+
+// Kazanılan rozetler masanın ön kenarında madalyon olarak durur
+let medals = null;
+function drawMedals() {
+  if (medals) T.scene.remove(medals);
+  medals = new T.THREE.Group();
+  const earned = BADGES.filter((b) => train.load().badges[b.id]);
+  const wide = hubView?.wide ?? true;
+  const step = wide ? 0.3 : 0.24;
+  earned.forEach((b, i) => {
+    const m = makeMedal(T, b.icon);
+    m.position.x = (i - (earned.length - 1) / 2) * step;
+    m.rotation.y = (Math.random() - 0.5) * 0.4;
+    if (!wide) m.scale.setScalar(0.8);
+    medals.add(m);
+  });
+  medals.position.z = wide ? 1.66 : 1.7;
+  medals.visible = mode !== 'lesson';
+  T.scene.add(medals);
+}
 if (import.meta.env.DEV) window.__cc = { T, start: (id, step = 0) => startLesson(stations.find((x) => x.id === id), step), get mode() { return mode; } };
 let hubView = layoutStations(stations, 16 / 9);
 let mode = 'intro'; // intro | hub | lesson
+drawMedals();
 let lesson = null;
 let talk = null; // masadaki serbest konuşma (ders dışı)
 function stopTalk() {
@@ -54,6 +77,7 @@ T.onResize = (w, h) => {
     if (wasWide !== hubView.wide) {
       hideStationTags();
       drawTags();
+      drawMedals();
     }
   }
   if (mode === 'lesson') T.moveCamera(narrowLesson(w / h), 0.01);
@@ -191,6 +215,7 @@ async function startLesson(s, resumeStep = 0) {
   if (hovered) lift(hovered, false);
   hovered = null;
   hideStationTags();
+  if (medals) medals.visible = false;
   $('lesson-title').textContent = `${s.num}. ${s.title}`;
   $('lesson-bar').hidden = false;
   document.body.classList.add('is-lesson');
@@ -212,11 +237,14 @@ async function startLesson(s, resumeStep = 0) {
   if (finished) {
     progress.done(s.id);
     progress.clearResume();
+    showBadges(checkBadges());
+    drawMedals();
   }
   await backToHub(finished ? s : null);
 }
 
 async function backToHub(finished) {
+  if (medals) medals.visible = true;
   $('lesson-bar').hidden = true;
   document.body.classList.remove('is-lesson');
   T.onPick = onPickHub;

@@ -208,3 +208,19 @@ input[type='range'] { accent-color: var(--blood-hi); width: 100%; }
 @media (max-width: 640px) {
   .btn { white-space: normal; max-width: 100%; height: auto; text-align: center; }
 }
+
+/* Rozet bildirimi */
+.badge-toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: grid; gap: 0.5rem; max-width: min(24rem, calc(100% - 2rem)); }
+.badge-toast {
+  display: flex; gap: 0.8rem; align-items: center; padding: 0.7rem 0.9rem;
+  background: rgba(12, 10, 9, 0.96); border: 2px solid var(--sodium); color: var(--bone); text-decoration: none;
+  font-size: var(--step--1); line-height: 1.35; transition: opacity 0.5s, transform 0.5s;
+}
+.badge-toast small { display: block; font-family: var(--pixel); font-size: 1.1rem; color: var(--sodium); }
+.badge-toast b { display: block; font-family: var(--pixel); font-weight: 400; font-size: 1.5rem; line-height: 1; }
+.badge-toast.is-gone { opacity: 0; transform: translateY(0.5rem); }
+.badge-toast__icon, .badge-medal {
+  flex: none; display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d27a, #a8792a 70%); color: #2a1a06;
+  font-family: var(--pixel); font-size: 1.5rem; box-shadow: inset 0 0 0 3px rgba(60, 35, 5, 0.5);
+}

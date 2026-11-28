@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>İlerleme — Card Check</title>
+    <meta name="description" content="Derslerin, antrenman grafiklerin, günlük serin, rozetlerin ve masa istatistiklerin." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23a8792a'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23f3d27a' stroke-width='3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="ilerleme">
+    <header id="site-header"></header>
+
+    <main class="wrap progress">
+      <header class="progress__head">
+        <h1>İlerleme</h1>
+        <p>Her şey bu tarayıcıda saklanır. Silmek için <a href="./ayarlar.html">Ayarlar</a> sayfasının en altına bak.</p>
+      </header>
+
+      <dl class="progress__summary" id="summary"></dl>
+
+      <section aria-labelledby="t-lessons">
+        <h2 id="t-lessons">Dersler</h2>
+        <ol class="lesson-list" id="lessons"></ol>
+      </section>
+
+      <section id="rozetler" aria-labelledby="t-badges">
+        <h2 id="t-badges">Rozetler</h2>
+        <ul class="badges" id="badges"></ul>
+      </section>
+
+      <section aria-labelledby="t-charts">
+        <h2 id="t-charts">Antrenman</h2>
+        <p class="progress__hint">Her kutu bir modun son 20 turu; her nokta o turdaki doğruluk. Üstteki çizgi %100, ortadaki %50.</p>
+        <div class="charts" id="charts"></div>
+      </section>
+
+      <section aria-labelledby="t-weak">
+        <h2 id="t-weak">Zorlandığın durumlar</h2>
+        <p class="progress__hint">Yanlış yaptığın sorular antrenmanda daha sık gelir; doğru bildikçe listeden düşer.</p>
+        <ul class="weak" id="weak"></ul>
+      </section>
+
+      <section aria-labelledby="t-tables">
+        <h2 id="t-tables">Masalar ve rekorlar</h2>
+        <div class="tables" id="tables"></div>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/stats.js"></script>
+  </body>
+</html>

@@ -130,6 +130,36 @@ function card(T, str, faceUp, [x, y, z], yaw = 0) {
   return m;
 }
 
+/** Rozet madalyonu: altın bir pul, üstünde rozetin işareti */
+export function makeMedal(T, icon) {
+  const { THREE } = T;
+  const tex = labelTexture((ctx, w, h) => {
+    const g = ctx.createRadialGradient(w * 0.35, h * 0.3, 4, w / 2, h / 2, w / 2);
+    g.addColorStop(0, '#f3d27a');
+    g.addColorStop(1, '#8a5e1c');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(60,35,5,.6)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, w / 2 - 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#2a1a06';
+    ctx.font = `${icon.length > 1 ? 100 : 130}px ${PIXEL_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon, w / 2, h / 2 + 6);
+  }, 256, 256);
+  const side = new THREE.MeshStandardMaterial({ color: 0x9a6a22, metalness: 0.8, roughness: 0.35 });
+  const top = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.5, roughness: 0.4 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 28), [side, top, side]);
+  m.position.y = 0.013;
+  m.castShadow = true;
+  return m;
+}
+
 /** Küçük tebeşir tahtası */
 function slate(T, text, [x, z], size) {
   const tex = labelTexture((ctx, w, h) => {

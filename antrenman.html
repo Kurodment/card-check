@@ -17,9 +17,13 @@
       <div class="trainer__top">
         <h1>Antrenman masası</h1>
         <div class="modes" role="tablist" aria-label="Antrenman modu">
+          <button role="tab" type="button" data-mode="gunluk" aria-selected="false">Günlük</button>
           <button role="tab" type="button" data-mode="sayim" aria-selected="true">Deste sayımı</button>
           <button role="tab" type="button" data-mode="gercek" aria-selected="false">Gerçek sayım</button>
           <button role="tab" type="button" data-mode="hizli" aria-selected="false">Hızlı kart</button>
+          <button role="tab" type="button" data-mode="sapma" aria-selected="false">Sapma</button>
+          <button role="tab" type="button" data-mode="deste" aria-selected="false">Deste tahmini</button>
+          <button role="tab" type="button" data-mode="poker" aria-selected="false">Poker oranları</button>
         </div>
       </div>
 
@@ -93,7 +97,24 @@
             <div class="result" id="h-result" aria-live="polite"></div>
           </section>
 
+          <!-- Soru modları: günlük, sapma, deste tahmini, poker oranları -->
+          <section data-panel="soru" hidden>
+            <h2 id="q-title"></h2>
+            <p id="q-desc"></p>
+            <p class="q-streak" id="q-streak" hidden></p>
+            <button class="btn btn--chip wide" id="q-start" type="button">Başla</button>
+            <div class="q-box" id="q-box" hidden>
+              <p class="q-progress" id="q-progress"></p>
+              <p class="q-prompt" id="q-prompt" aria-live="polite"></p>
+              <div class="q-options" id="q-options" role="group" aria-label="Cevaplar"></div>
+              <p class="q-why" id="q-why" aria-live="polite"></p>
+              <button class="btn wide" id="q-next" type="button" hidden>Sonraki <kbd>Enter</kbd></button>
+            </div>
+            <div class="result" id="q-result" aria-live="polite"></div>
+          </section>
+
           <dl class="records" id="records"></dl>
+          <p class="trainer__more"><a href="./istatistik.html">Bütün istatistikler, grafikler ve rozetler</a></p>
         </aside>
       </div>
     </main>
