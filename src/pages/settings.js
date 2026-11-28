@@ -60,6 +60,16 @@ const GROUPS = [
       { key: 'startBank', type: 'select', label: 'Başlangıç kasası', hint: 'Kasa bitince ya da sıfırlayınca bu miktarla başlarsın.', options: [['500', '500'], ['1000', '1.000'], ['5000', '5.000']], num: true },
     ],
   },
+  {
+    title: 'Poker masası',
+    items: [
+      { key: 'pokerCoach', type: 'toggle', label: 'Koç', hint: 'Sıra sende olduğunda Poker stratejisi dersindeki kurallarla ne yapman gerektiğini işaretler, hamleden sonra nedenini söyler.' },
+      { key: 'pokerPanel', type: 'toggle', label: 'Hesap paneli', hint: 'Pot, ödemen gereken para, gereken şans, out sayın ve tahmini şansın ekranda durur.' },
+      { key: 'pokerBots', type: 'select', label: 'Rakip sayısı', hint: 'Yeni bir masa açınca uygulanır.', options: [['3', '3 rakip'], ['4', '4 rakip'], ['5', '5 rakip']], num: true },
+      { key: 'pokerStart', type: 'select', label: 'Başlangıç fişi', hint: 'Herkes bu kadar fişle başlar. Körler 5 / 10.', options: [['500', '500'], ['1000', '1.000'], ['2000', '2.000']], num: true },
+      { key: 'pokerSpeed', type: 'select', label: 'Rakiplerin hızı', hint: 'Botların karar verirken ne kadar bekleyeceği.', options: [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']] },
+    ],
+  },
 ];
 
 const form = document.getElementById('settings-form');
@@ -163,6 +173,8 @@ const DATA = [
   [STORAGE.progress, 'Ders ilerlemesini sıfırla', 'Masadaki ✓ işaretleri silinir.'],
   [STORAGE.records, 'Antrenman rekorlarını sil', 'En iyi süreler ve seriler silinir.'],
   [STORAGE.game, 'Blackjack kasasını ve istatistiklerini sıfırla', 'Kasa başlangıç miktarına döner.'],
+  [STORAGE.poker, 'Poker fişlerini ve istatistiklerini sıfırla', 'Masaya başlangıç fişiyle yeniden oturursun.'],
+  [STORAGE.resume, 'Yarım kalan dersi unut', 'Masa, kaldığın yeri hatırlamaz.'],
 ];
 document.getElementById('settings-data').innerHTML = DATA.map(
   ([key, label, hint]) => `<div class="set-row"><span class="set-row__text"><b>${label}</b><small>${hint}</small></span><button type="button" class="btn btn--ghost" data-clear="${key}">Sıfırla</button></div>`,

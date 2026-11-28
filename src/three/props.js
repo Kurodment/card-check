@@ -139,3 +139,40 @@ export function textPlate(text, w = 0.6, h = 0.2) {
   m.position.y = 0.002;
   return m;
 }
+
+/** Dağıtıcı düğmesi: üstünde D yazan beyaz pul. Düğme her elde bir kişi sola kayar. */
+export function makeDealerButton([x, z] = [0, 0]) {
+  const tex = labelTexture((ctx, w, h) => {
+    ctx.fillStyle = '#f2eee2';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.font = `bold 150px ${PIXEL_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('D', w / 2, h / 2 + 8);
+  }, 256, 256);
+  const side = new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.5 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 32), [side, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), side]);
+  m.position.set(x, 0.026, z);
+  m.castShadow = true;
+  return m;
+}
+
+/** Bir miktarı fiş yığını olarak gösterir: siyah 100, yeşil 25, kırmızı 5. En fazla 14 fiş. */
+export function makeBetStack(amount, [x, z]) {
+  const g = new THREE.Group();
+  let left = amount;
+  const chips = [];
+  for (const [v, color] of [[100, 'black'], [25, 'green'], [5, 'red']]) {
+    while (left >= v && chips.length < 14) {
+      chips.push(color);
+      left -= v;
+    }
+  }
+  if (!chips.length) chips.push('red');
+  chips.forEach((c, i) => g.add(makeChip(c, [(Math.random() - 0.5) * 0.01, i * CHIP_H, (Math.random() - 0.5) * 0.01])));
+  g.position.set(x, 0, z);
+  return g;
+}

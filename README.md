@@ -20,6 +20,7 @@ Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü
 | 6 | As-beş kupa ve fişler | Poker stratejisi: başlangıç elleri, pozisyon, out ve pot oranı, blöf |
 
 Ayrıca:
+- **Poker masası:** Texas Hold'em, 3–5 bota karşı (sıkı, gevşek, dengeli). Yan potlar dahil tam kurallar. Koç her kararda başlangıç elini, yerini, out sayısını ve pot oranını hesaba katar; hesap paneli gereken şansı ve tahmini şansını gösterir.
 - **Blackjack masası:** 6 desteli ayakkabı ve %75 penetrasyon. Bahis, kart çek/dur/double/böl ve sigorta var. Sayım paneli açılıp kapatılabiliyor. Koç her kararı temel stratejiye (isteğe bağlı olarak Hi-Lo sapmalarına) göre değerlendiriyor ve sayıma göre bahis öneriyor. İstenirse her 5 elde bir sayım sorusu geliyor.
 - **Antrenman masası:** deste sayımı, ıskarta kutusundan gerçek sayım tahmini, hızlı kart refleksi.
 - **El kitabı:** Hi-Lo'nun yazılı hali, tam strateji tablosu ve sapmalar.
@@ -30,9 +31,13 @@ Ayrıca:
 
 ## Yol haritası
 
+Ayrıntılı plan: [docs/YOL-HARITASI.md](docs/YOL-HARITASI.md)
+
 - [x] Sayımla birlikte tam blackjack masası
-- [ ] Poker: başlangıç elleri, pozisyon, pot oranları, beklenen değer
-- [ ] Ses efektleri
+- [x] Poker dersleri ve botlara karşı poker masası
+- [x] Ses efektleri ve sesli anlatım
+- [ ] Sapmalar, kasa yönetimi ve kumarhane pratiği dersleri
+- [ ] Günlük antrenman, rozetler, istatistik sayfası
 
 ## Geliştirme
 
@@ -40,6 +45,7 @@ Ayrıca:
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # dist/ klasörüne statik çıktı
+npm test         # Vitest: kurallar, poker motoru, dersler
 ```
 
 ### Sesli anlatım kayıtları

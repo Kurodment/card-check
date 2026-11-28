@@ -1,0 +1,67 @@
+/* Poker masası: koltuk etiketleri, hesap paneli, koç notu */
+.tag--seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 1.35rem;
+  line-height: 1.05;
+  text-align: center;
+  transition: border-color 0.15s, opacity 0.2s;
+}
+.tag--seat b { font-weight: 400; color: var(--bone); }
+.tag--seat .p-seat__stack { color: var(--sodium); }
+.tag--seat small { display: block; font-size: 1rem; color: var(--bone-dim); }
+.tag--seat .p-seat__act { color: #ece2c9; }
+.tag--seat.is-active { border-color: var(--sodium); box-shadow: 0 0 0 1px var(--sodium); }
+.tag--seat.is-folded, .tag--seat.is-out { opacity: 0.45; }
+.tag--seat.is-you { flex-direction: column; }
+
+.p-panel { grid-template-columns: repeat(2, minmax(0, auto)); max-width: 21rem; }
+.p-panel[hidden] { display: none; }
+.p-panel__hand { grid-column: 1 / -1; margin: 0.2rem 0 0; font-family: var(--pixel); font-size: 1.2rem; line-height: 1.1; color: var(--sodium); max-width: 19rem; }
+.p-panel__hand:empty { display: none; }
+
+.p-coach {
+  margin: 0 0 0.45rem;
+  max-width: none;
+  font-family: var(--pixel);
+  font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+  line-height: 1.15;
+  color: var(--bone-dim);
+}
+.p-coach b { color: var(--sodium); font-weight: 400; }
+
+@media (max-width: 700px) {
+  /* Panel: üstte ince bir şerit */
+  .g-count.p-panel {
+    top: 3.9rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    max-width: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.8rem;
+    padding: 0.3rem 0.5rem;
+    bottom: auto;
+    height: auto;
+    align-content: flex-start;
+  }
+  .p-panel > div { display: flex; align-items: baseline; gap: 0.3rem; }
+  .p-panel span { font-size: 0.95rem; }
+  .p-panel b { font-size: 1.25rem; }
+  .p-panel__hand { font-size: 1rem; }
+  .g-top { gap: 1rem; }
+  .g-stat b { font-size: 1.9rem; }
+  .tag--seat { font-size: 1rem; padding: 0.12rem 0.3rem; }
+  .tag--seat small { font-size: 0.8rem; }
+  /* Düğmeler: 3 sütun, küçük */
+  .g-bar { padding: 0.5rem 0.6rem 0.6rem; }
+  .g-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+  .g-actions .g-btn { font-size: 1.15rem; min-height: 2.3rem; padding: 0.1rem 0.3rem; justify-content: center; text-align: center; white-space: normal; line-height: 1; }
+  .g-actions .g-btn kbd { display: none; }
+  .g-actions .g-btn--main { grid-column: 1 / -1; margin-left: 0; }
+  .g-msg { font-size: 1.2rem; }
+  .p-coach { font-size: 1.05rem; }
+}

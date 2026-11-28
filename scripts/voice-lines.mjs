@@ -117,6 +117,9 @@ for (const mod of [deste, blackjack, sayim, strateji, poker, pokerstrateji]) {
 const game = [];
 const gameSrc = readFileSync(new URL('../src/pages/game.js', import.meta.url), 'utf8');
 for (const m of gameSrc.matchAll(/msg\(\s*'((?:[^'\\]|\\.)*)'/g)) game.push(m[1].replace(/\\'/g, "'"));
+// Poker masasında sesli okunan sabit mesajlar
+const pokerSrc = readFileSync(new URL('../src/pages/poker.js', import.meta.url), 'utf8');
+for (const m of pokerSrc.matchAll(/msg\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*\{\s*speak: true/g)) game.push(m[1].replace(/\\'/g, "'"));
 ['kart çek', 'dur', 'double', 'böl'].forEach((n) => game.push(`Koç: burada doğrusu **${n}**.`));
 game.push('Doğru hamle.');
 const ups = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];

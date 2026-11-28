@@ -12,6 +12,7 @@ export default defineConfig({
       input: {
         main: r('./index.html'),
         hilo: r('./hi-lo.html'),
+        poker: r('./poker.html'),
         antrenman: r('./antrenman.html'),
         blackjack: r('./blackjack.html'),
         ayarlar: r('./ayarlar.html'),

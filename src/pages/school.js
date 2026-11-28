@@ -79,7 +79,8 @@ function drawTags() {
     }
     const mark = s.num ? `<span class="tag__num">${s.num}</span>` : '';
     const check = done[s.id] ? '<span class="tag__done" title="Tamamlandı">✓</span>' : '';
-    t.set(`${mark}<span class="tag__title">${s.title}</span>${check}`);
+    const title = !hubView.wide && s.short ? s.short : s.title;
+    t.set(`${mark}<span class="tag__title">${title}</span>${check}`);
   }
 }
 function hideStationTags() {

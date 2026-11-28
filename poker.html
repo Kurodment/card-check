@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Poker masası — Card Check</title>
+    <meta name="description" content="Texas Hold'em masasında botlara karşı oyna. Koç her kararda başlangıç elini, yerini ve pot oranını hesaba katar." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%231f3d6b'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23d9cfb8' stroke-width='3' stroke-dasharray='4 3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="poker">
+    <header id="site-header"></header>
+
+    <main>
+      <div class="g-stage" id="stage">
+        <div class="g-top">
+          <div class="g-stat"><span>Fişlerin</span><b id="p-stack">1.000</b></div>
+          <div class="g-stat"><span>Pot</span><b id="p-pot">0</b></div>
+        </div>
+        <aside class="g-count p-panel" id="p-panel" aria-label="Hesap">
+          <div><span>Ödemen gereken</span><b id="h-call">—</b></div>
+          <div><span>Gereken şans</span><b id="h-need">—</b></div>
+          <div><span>Out</span><b id="h-outs">—</b></div>
+          <div><span>Tahmini şansın</span><b id="h-eq">—</b></div>
+          <p class="p-panel__hand" id="h-hand"></p>
+        </aside>
+        <div class="g-bar">
+          <p class="g-msg" id="g-msg" aria-live="polite"></p>
+          <div class="g-actions" id="g-actions"></div>
+        </div>
+      </div>
+
+      <section class="g-settings wrap" aria-labelledby="p-set-title">
+        <div>
+          <h2 id="p-set-title">Masa ayarları</h2>
+          <label class="g-check"><input type="checkbox" id="o-coach" /> Koç <small>Doğru hamleyi işaretler ve hamleden sonra nedenini söyler.</small></label>
+          <label class="g-check"><input type="checkbox" id="o-panel" /> Hesap paneli <small>Pot oranı, out sayısı ve tahmini şansın ekranda durur.</small></label>
+          <p class="g-rules"><a href="./ayarlar.html">Rakip sayısı, başlangıç fişi ve rakiplerin hızı</a></p>
+          <p class="g-rules">Kurallar: Texas Hold'em, limitsiz. Körler 5 / 10. Düğme her elde bir kişi sola kayar. Fişi biten rakibin yerine yeni biri oturur.</p>
+          <p class="g-rules">Rakipler kartlarını sana göstermeden, kendi kartlarına ve masaya bakarak karar verir. Üç tipi var: <b>sıkı</b> az el oynar, oynadığında artırır; <b>gevşek</b> çok ele girer, kolay çekilmez; <b>dengeli</b> ikisinin arası.</p>
+          <p class="g-keys">Klavye: <kbd>boşluk</kbd> yeni el, <kbd>F</kbd> çekil, <kbd>C</kbd> pas / öde, <kbd>R</kbd> en az artır, <kbd>Y</kbd> yarım pot, <kbd>P</kbd> pot kadar, <kbd>A</kbd> hepsi.</p>
+        </div>
+        <div>
+          <h2>Bu oturum</h2>
+          <dl class="g-stats" id="g-stats"></dl>
+          <button class="btn btn--ghost" id="g-reset" type="button">Fişleri ve istatistikleri sıfırla</button>
+        </div>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/poker.js"></script>
+  </body>
+</html>

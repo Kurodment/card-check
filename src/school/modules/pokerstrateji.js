@@ -1,5 +1,5 @@
 import { cards, rowPos, shuffled } from '../engine.js';
-import { labelTexture, PIXEL_FONT } from '../../three/cardTextures.js';
+import { makeDealerButton } from '../../three/props.js';
 
 // Başlangıç eli alıştırması: [kartlar, oynanır mı, neden]
 const HANDS = [
@@ -12,26 +12,6 @@ const HANDS = [
   ['J♦ 3♣', false, 'Vale-üç farklı takım: birbirine bağlanmayan iki kart. Çekil.'],
   ['Q♣ 8♥', false, 'Kız-sekiz farklı takım. Çoğu zaman ikinci en iyi el olup para kaybettirir. Çekil.'],
 ];
-
-function dealerButton(T, [x, z]) {
-  const { THREE } = T;
-  const tex = labelTexture((ctx, w, h) => {
-    ctx.fillStyle = '#f2eee2';
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#111';
-    ctx.font = `bold 150px ${PIXEL_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('D', w / 2, h / 2 + 8);
-  }, 256, 256);
-  const side = new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.5 });
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 32), [side, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), side]);
-  m.position.set(x, 0.026, z);
-  m.castShadow = true;
-  return m;
-}
 
 export default {
   id: 'pokerstrateji',
@@ -86,7 +66,7 @@ export default {
       const m = await T.deal(backs[i], { to: [sx(i), undefined, -0.35], duration: 0.2, faceUp: false });
       T.tag(m, seats[i], { offset: [0, 0, 0.55], cls: 'tag--small' });
     }
-    if (typeof document !== 'undefined') T.add(dealerButton(T, [sx(5), 0.25]));
+    if (typeof document !== 'undefined') T.add(makeDealerButton([sx(5), 0.25]));
     await L.say('Masada beyaz bir **düğme** dolaşır; üstünde D harfi yazar. Düğmenin önündeki oyuncu o elin **en iyi yerinde** oturur. Düğme her elde bir kişi sola kayar, yani bu yer herkese sırayla gelir.');
     await L.say('Flop\'tan sonra her bahis turunda **düğme en son konuşur.** Diğerlerinin pas mı geçtiğini, bahis mi koyduğunu görerek karar verir. Rakiplerin hakkında daha çok bilgiyle oynar.');
     await L.say('**Erken** yerdekiler ilk konuşur; arkalarındaki herkesin ne yapacağını bilmezler. Bu yüzden kural basit: **erken yerde sadece güçlü elleri oyna, geç yerde ve düğmede daha fazla el oynayabilirsin.**');

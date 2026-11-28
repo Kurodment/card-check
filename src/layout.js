@@ -3,6 +3,7 @@ import { settings } from './core/settings.js';
 const NAV = [
   { href: './index.html', id: 'masa', label: 'Masa' },
   { href: './blackjack.html', id: 'blackjack', label: 'Blackjack masası' },
+  { href: './poker.html', id: 'poker', label: 'Poker masası' },
   { href: './antrenman.html', id: 'antrenman', label: 'Antrenman' },
   { href: './hi-lo.html', id: 'hilo', label: 'El kitabı' },
   { href: './ayarlar.html', id: 'ayarlar', label: 'Ayarlar' },

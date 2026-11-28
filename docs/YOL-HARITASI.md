@@ -9,7 +9,8 @@ Bu belge, sitenin kendi tarzında (karanlık kulüp odası, pikselli 3D, sesli k
 - Sesli anlatım (ElevenLabs, ses: Adilcan) ve tarayıcı sesi yedeği, Web Audio ile ses efektleri ve ortam sesi.
 - Derslerde kaldığın yerden devam etme, ders ilerlemesi (✓).
 - **Aşama 1 bitti (28 Kasım):** 390×844 ve 768×1024'te bütün sayfalar yana taşmadan çalışıyor; masa dar ekranda 2 sütun, ders kamerası ekran oranına göre geri çekiliyor (sis ve lamba buna göre ayarlı). İlk yükleme 209 kB (gzip), Three.js ayrı dosyada, dersler açılınca yükleniyor. Telefonda kart dokuları %75 çözünürlükte. Kart seçtiren sorular klavyeyle/düğmeyle de cevaplanabiliyor. Vitest ile 28 test; GitHub Actions yayından önce testleri çalıştırıyor.
-- Eksikler: 4 grubun yeni sesle kaydı (kredi bekliyor), poker için oynanabilir masa yok.
+- **Aşama 2 bitti (28 Kasım):** `poker.html`: Texas Hold'em, 3–5 bot (sıkı / gevşek / dengeli), yan potlar, düğme ve körler. El değerlendirici, botlar ve pot dağıtımı `src/core/poker.js` içinde, tarayıcısız test ediliyor (50 ellik otomatik oyun ve all-in testleri, toplam fiş her elde korunuyor). Koç ve hesap paneli Poker stratejisi dersindeki kuralları kullanıyor. Ana masada "Pokerde oyna" eşyası, menüde Poker masası, Ayarlar'da Poker bölümü.
+- Eksikler: 4 grubun yeni sesle kaydı (kredi bekliyor).
 
 ## Değişmez kurallar
 
@@ -38,14 +39,14 @@ Amaç: yeni şey eklemeden önce var olanın her cihazda düzgün ve hızlı ça
 
 Amaç: poker derslerinde öğrenileni oynayarak pekiştirmek, tıpkı blackjack masası gibi.
 
-- [ ] Yeni sayfa `poker.html`: Texas Hold'em, oyuncu + 3–5 bot, körler, düğme her elde kayar.
-- [ ] **El değerlendirici** (`src/core/poker.js`): 7 karttan en iyi 5 kart, eşitlikte yan kartlar. Kapsamlı birim testleri.
-- [ ] **Botlar:** üç kişilik tipi: sıkı (az el, çok artırır), gevşek (her ele girer), dengeli. Kararlar başlangıç eli grubu + pozisyon + pot oranı + biraz rastgelelikle. Botlar hile yapmaz (kartlarını bilmez).
-- [ ] **Koç:** Poker stratejisi dersindeki kurallarla her kararda ipucu verir: "Bu el erken yerde çekilir", "Out sayın 9, şansın %18, ödemen %14 istiyor: öde".
-- [ ] **Panel:** pot, ödenecek miktar, gereken şans yüzdesi, out sayısı (isteğe bağlı açılır).
-- [ ] Fişler 3D masada, kartlar aynı kumarhane kartları, sesler mevcut `sfx` ile.
-- [ ] Masadaki hub'a "Pokerde oyna" eşyası (blackjack'teki ayakkabı gibi bir nesne) ve gezinme menüsüne bağlantı.
-- [ ] Ayarlar'a poker bölümü: bot sayısı, başlangıç parası, koç açık/kapalı.
+- [x] Yeni sayfa `poker.html`: Texas Hold'em, oyuncu + 3–5 bot, körler, düğme her elde kayar.
+- [x] **El değerlendirici** (`src/core/poker.js`): 7 karttan en iyi 5 kart, eşitlikte yan kartlar. Kapsamlı birim testleri.
+- [x] **Botlar:** üç kişilik tipi: sıkı (az el, çok artırır), gevşek (her ele girer), dengeli. Kararlar başlangıç eli grubu + pozisyon + pot oranı + biraz rastgelelikle. Botlar hile yapmaz (kartlarını bilmez).
+- [x] **Koç:** Poker stratejisi dersindeki kurallarla her kararda ipucu verir: "Bu el erken yerde çekilir", "Out sayın 9, şansın %18, ödemen %14 istiyor: öde".
+- [x] **Panel:** pot, ödenecek miktar, gereken şans yüzdesi, out sayısı (isteğe bağlı açılır).
+- [x] Fişler 3D masada, kartlar aynı kumarhane kartları, sesler mevcut `sfx` ile.
+- [x] Masadaki hub'a "Pokerde oyna" eşyası (blackjack'teki ayakkabı gibi bir nesne) ve gezinme menüsüne bağlantı.
+- [x] Ayarlar'a poker bölümü: bot sayısı, başlangıç parası, koç açık/kapalı.
 
 **Bitti sayılma:** 50 el boyunca otomatik oynatmada hata yok, para toplamı her elde korunuyor, el değerlendirici testleri yeşil, koç ipuçları dersle tutarlı.
 
@@ -102,4 +103,5 @@ Amaç: odanın daha canlı, daha "yaşayan" hissettirmesi (özgün tasarımla).
 
 - Aylık limit ~38.900 karakter; yenilenme her ayın ~24'ü.
 - **24 Aralık 2026:** Kart sayma, Temel strateji, Poker stratejisi ve oyun masası grupları (~23.000 karakter). Sonra eski kayıtları temizle (`--prune`).
-- Aşama 3'teki yeni dersler ve Aşama 2'deki poker koçu metinleri sonraki aylara bölünür. Kredi yetmeyen ders tarayıcı sesiyle çalışmaya devam eder.
+- Poker masasının koç ve olay metinleri sayı içerdiği için tarayıcı sesiyle okunur; sadece sabit mesajlar ("Fişlerin bitti…") `game` grubunda kaydedilir.
+- Aşama 3'teki yeni dersler sonraki aylara bölünür. Kredi yetmeyen ders tarayıcı sesiyle çalışmaya devam eder.

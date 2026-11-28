@@ -1,6 +1,6 @@
 import { labelTexture, PIXEL_FONT } from '../three/cardTextures.js';
 import { C } from './engine.js';
-import { makeShoeModel, makeChipStack } from '../three/props.js';
+import { makeShoeModel, makeChipStack, makeDealerButton } from '../three/props.js';
 
 export const STATIONS = [
   {
@@ -51,8 +51,9 @@ export const STATIONS = [
     learn: ['Başlangıç elleri', 'Pozisyon ve düğme', 'Out ve pot oranı hesabı', 'Blöfün doğru zamanı'],
     mins: 8,
   },
-  { id: 'masa', title: 'Sayarak oyna', desc: 'Gerçek bir blackjack masası: 6 deste, bahis, koç ve sayım paneli. Derslerde öğrendiğini burada uygula.', href: './blackjack.html' },
-  { id: 'antrenman', title: 'Antrenman masası', desc: 'Sayım hızını ölç: deste sayımı, gerçek sayım, hızlı kart.', href: './antrenman.html' },
+  { id: 'masa', short: 'Blackjack', title: 'Sayarak oyna', desc: 'Gerçek bir blackjack masası: 6 deste, bahis, koç ve sayım paneli. Derslerde öğrendiğini burada uygula.', href: './blackjack.html' },
+  { id: 'pokermasa', short: 'Poker', title: 'Pokerde oyna', desc: 'Texas Hold’em masasında botlara karşı oyna. Koç her kararda başlangıç elini, yerini ve pot oranını hesaplar.', href: './poker.html' },
+  { id: 'antrenman', short: 'Antrenman', title: 'Antrenman masası', desc: 'Sayım hızını ölç: deste sayımı, gerçek sayım, hızlı kart.', href: './antrenman.html' },
   { id: 'kitap', title: 'El kitabı', desc: 'Hi-Lo\'nun yazılı hali: strateji tablosu, sapmalar, bahis aralığı.', href: './hi-lo.html' },
 ];
 
@@ -162,6 +163,11 @@ const BUILDERS = {
     g.add(card(T, 'A♥', true, [-0.16, 0.004, -0.05], 0.15), card(T, '5♥', true, [0.16, 0.006, -0.02], -0.1));
     g.add(makeChipStack('black', 5, [-0.15, 0.42]), makeChipStack('red', 2, [0.15, 0.45]));
   },
+  pokermasa(T, g) {
+    g.add(makeDealerButton([-0.2, 0.25]));
+    g.add(card(T, 'K♠', false, [0.05, 0.004, -0.12], 0.25), card(T, 'K♥', false, [0.22, 0.006, -0.08], -0.1));
+    g.add(makeChipStack('blue', 3, [0.3, 0.38]));
+  },
   antrenman(T, g) {
     const { THREE } = T;
     const face = labelTexture((ctx, w, h) => {
@@ -253,19 +259,31 @@ export function layoutStations(stations, aspect) {
       const k = i - (lessons.length - 1) / 2;
       s.group.position.set(k * 1.2, 0, -0.25 + Math.abs(k) * 0.12);
     });
-    links[0].group.position.set(0, 0, 0.85);
-    links[1].group.position.set(-1.75, 0, 1.1);
-    links[2].group.position.set(1.75, 0, 1.05);
+    const at = { masa: [-0.65, 0.9], pokermasa: [0.7, 0.95], antrenman: [-1.95, 1.1], kitap: [1.95, 1.05] };
+    for (const s of links) s.group.position.set(at[s.id][0], 0, at[s.id][1]);
   } else {
     // Dar ekran (telefon): dersler 2 sütun × 3 satır, ekler en altta
     lessons.forEach((s, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      s.group.position.set((col - 0.5) * 1.05, 0, -1.3 + row * 0.9);
+      s.group.position.set((col - 0.5) * 1.05, 0, -1.45 + row * 0.8);
     });
-    links.forEach((s, i) => s.group.position.set((i - 1) * 0.72, 0, 1.25 + (i === 0 ? 0.12 : 0)));
+    const order = ['antrenman', 'masa', 'pokermasa', 'kitap'];
+    // Ekler tek sırada, daha küçük
+    for (const s of links) {
+      const i = order.indexOf(s.id);
+      s.group.position.set((i - 1.5) * 0.64, 0, 1.0);
+      s.baseScale = 0.55;
+      if (s.group.scale.x > 0.01) s.group.scale.setScalar(0.55);
+      s.tagOffset = s.front.offset.map((v) => v * 0.55);
+    }
   }
-  return wide
-    ? { wide, pos: [0, 3.4, 3.95], look: [0, 0, 0.15] }
-    : { wide, pos: [0, 5.4, 4.6], look: [0, 0, 0.05] };
+  // Kamera, masadaki her şey ekrana sığacak kadar geri çekilir
+  const tanV = Math.tan((21 * Math.PI) / 180);
+  const fit = (dir, look, halfW, min) => {
+    const len = Math.hypot(...dir);
+    const dist = Math.max(min, halfW / (tanV * aspect));
+    return { wide, pos: [0, look[1] + (dir[1] / len) * dist, look[2] + (dir[2] / len) * dist], look };
+  };
+  return wide ? fit([0, 3.4, 3.8], [0, 0, 0.15], 3.75, 5.1) : fit([0, 5.4, 4.55], [0, 0, 0.15], 1.45, 7.1);
 }

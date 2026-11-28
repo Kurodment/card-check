@@ -32,6 +32,11 @@ export const DEFAULTS = {
   decks: 6,
   penetration: 75,
   startBank: 1000,
+  pokerBots: 4,
+  pokerStart: 1000,
+  pokerCoach: true,
+  pokerPanel: true,
+  pokerSpeed: 'normal',
 };
 
 function load() {
@@ -73,4 +78,6 @@ export const STORAGE = {
   progress: 'cardcheck.progress.v1',
   records: 'cardcheck.stats.v1',
   game: 'cardcheck.game.v1',
+  poker: 'cardcheck.poker.v1',
+  resume: 'cardcheck.resume.v1',
 };
