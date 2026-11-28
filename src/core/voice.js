@@ -138,6 +138,8 @@ function playClip(key, my) {
 function speakSynth(text, my) {
   return new Promise((resolve) => {
     if (!synth || my !== token) return resolve(false);
+    // Tarayıcılar, kullanıcı sayfayla etkileşmeden konuşmayı engelliyor
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return resolve(false);
     const v = pickVoice();
     const u = new SpeechSynthesisUtterance(phonetic(text));
     u.lang = v?.lang ?? 'tr-TR';

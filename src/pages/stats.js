@@ -1,7 +1,7 @@
 import '../style.css';
 import './stats.css';
 import { mountLayout } from '../layout.js';
-import { STATIONS } from '../school/hub.js';
+import { STATIONS } from '../school/stations.js';
 import { BADGES, snapshot, checkBadges, train } from '../core/train.js';
 import { KINDS } from '../core/drills.js';
 
@@ -24,7 +24,7 @@ $('summary').innerHTML = [
   ['Bitirilen ders', `${done} / ${lessons.length}`, ''],
   ['Antrenman turu', String(x.train.history.length), ''],
   ['Rozet', `${earned} / ${BADGES.length}`, ''],
-].map(([k, v, note]) => `<div><dt>${k}</dt><dd>${v}</dd>${note ? `<small>${note}</small>` : ''}</div>`).join('');
+].map(([k, v, note]) => `<div><dt>${k}</dt><dd>${v}${note ? `<small>${note}</small>` : ''}</dd></div>`).join('');
 
 // --- Dersler -----------------------------------------------------------------
 $('lessons').innerHTML = lessons
@@ -133,3 +133,5 @@ $('tables').innerHTML = [
     ['En uzun günlük seri', `${daily.best} gün`],
   ]),
 ].join('');
+
+document.querySelector('.progress').removeAttribute('data-loading');

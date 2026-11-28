@@ -14,6 +14,8 @@ Bu belge, sitenin kendi tarzında (karanlık kulüp odası, pikselli 3D, sesli k
 - Ses: masa konuşmaları, 1, 2, 3, 5. dersler ve oyun masaları yeni sesle (Adilcan). Kalanlar kredi takviminde.
 - **Aşama 4 bitti (28 Kasım):** Antrenmanda 4 yeni mod (Günlük 12 soru ve gün serisi, Sapma, Deste tahmini, Poker oranları). Yanlış yapılan durumlar ağırlıklı olarak tekrar sorulur. Yeni İlerleme sayfası: özet, dersler, 11 rozet, mod başına doğruluk grafiği, zorlanılan durumlar, masa ve rekor istatistikleri. Kazanılan rozetler köşede bildirim olarak çıkar ve ana masanın ön kenarında altın madalyon olarak durur. Veriler `cardcheck.train.v1`'de; Ayarlar'dan silinebilir.
 - **Aşama 5 bitti (28 Kasım):** Yüzü görünmeyen krupiyenin kolları ve elleri (kart dağıtırken uzanır), lamba ışığında toz, tüten kül tablası, viski bardağı, gerçek saati gösteren duvar saati (`src/three/room.js`). Giriş ekranında lamba titreyerek yanar. Blackjack, ful ve üstü eller ve büyük kazançlarda kısa kamera vurgusu; kazançta fiş yağmuru, kayıpta boğuk vuruş; krupiye sesine hafif oda yankısı. Ayarlar'da: Oda ayrıntıları, Kamera vurguları, Oda yankısı. Masaüstünde ölçülen kare hızı ~240 fps; gerçek bir orta seviye telefonda ölçülemedi (bu ortamda cihaz yok), yavaş cihazda Oda ayrıntıları ve Piksel efekti kapatılabilir.
+- **Aşama 6 (28 Kasım):** Site telefona kurulabilir ve bir kez açıldıktan sonra internetsiz çalışır (manifest, simgeler, service worker; denendi: sunucu kapalıyken sayfa açıldı). Bütün sayfalarda Open Graph etiketleri ve paylaşım görseli, `robots.txt`, site haritası. Üst menü derleme sırasında HTML'e yazılıyor, VT323 için ölçüleri uydurulmuş yedek yazı tipi var: sayfa açılırken kayma yok. Lighthouse (masaüstü, 7 sayfa): performans 92–96, erişilebilirlik 100, en iyi uygulamalar 100, SEO 100. Telefon ölçümünde 3D sayfaların performansı ~60 (başsız tarayıcıda ekran kartı olmadan yazılımla çizim + 4 kat yavaşlatılmış işlemci); 3D olmayan sayfalar etkilenmiyor. Son tur: 7 sayfa × 2 mobil boyut taşmasız ve hatasız, 10 dersin hepsi tarayıcıda baştan sona otomatik oynandı, 65 test geçiyor.
+- **Açık:** kalan 6 grubun yeni sesle kaydı (24 Aralık'ta kredi yenilenince `npm run voice`, ardından `--prune`).
 
 ## Değişmez kurallar
 
@@ -92,11 +94,11 @@ Amaç: odanın daha canlı, daha "yaşayan" hissettirmesi (özgün tasarımla).
 
 ## Aşama 6: Yayın kalitesi
 
-- [ ] **PWA:** çevrimdışı çalışma (ses dosyaları hariç ya da isteğe bağlı), ana ekrana eklenebilir, uygulama simgesi.
-- [ ] **Paylaşım:** sayfa başlıkları, açıklamaları ve Open Graph görseli (masadan çekilmiş bir görüntü).
-- [ ] **README:** kısa GIF, ekran görüntüleri, nasıl katkı verilir bölümü.
-- [ ] **Son seslendirme:** kalan bütün gruplar yeni sesle, ardından `node scripts/voice-generate.mjs --prune`.
-- [ ] Son bir tam tur: bütün sayfalar, iki mobil boyut, bütün dersler otomatik koşuda.
+- [x] **PWA:** çevrimdışı çalışma (ses dosyaları hariç ya da isteğe bağlı), ana ekrana eklenebilir, uygulama simgesi.
+- [x] **Paylaşım:** sayfa başlıkları, açıklamaları ve Open Graph görseli (masadan çekilmiş bir görüntü).
+- [x] **README:** ekran görüntüleri (masa, ders, poker masası), telefona kurma notu, nasıl katkı verilir bölümü. GIF yerine üç ekran görüntüsü kullanıldı.
+- [ ] **Son seslendirme (kredi bekliyor, 24 Aralık):** kalan bütün gruplar yeni sesle, ardından `node scripts/voice-generate.mjs --prune`.
+- [x] Son bir tam tur: bütün sayfalar, iki mobil boyut, bütün dersler otomatik koşuda.
 
 **Bitti sayılma:** Lighthouse'ta performans, erişilebilirlik ve en iyi uygulamalar 90 üstü; bütün dersler yeni sesle.
 

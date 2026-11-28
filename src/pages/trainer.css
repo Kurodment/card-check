@@ -1,9 +1,10 @@
 .trainer { padding: 1.4rem clamp(1rem, 3vw, 2rem) 4rem; }
-.trainer__top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.1rem; }
-.trainer__top h1 { font-size: var(--step-3); margin: 0; }
+/* Yazı tipi geç yüklense de yükseklik değişmesin: başlık ve sekmeler sabit satır yüksekliğinde, sekmeler tek satır */
+.trainer__top { display: grid; gap: 0.6rem; margin-bottom: 1.1rem; }
+.trainer__top h1 { font-size: var(--step-3); line-height: 1; margin: 0; }
 
-.modes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.modes button { font-family: var(--pixel); font-size: 1.5rem; padding: 0.15rem 1rem; border: 2px solid var(--line); background: transparent; color: var(--bone-dim); cursor: pointer; }
+.modes { display: flex; flex-wrap: nowrap; gap: 0.4rem; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.2rem; }
+.modes button { flex: none; white-space: nowrap; line-height: 1.2; font-family: var(--pixel); font-size: 1.5rem; padding: 0.15rem 1rem; border: 2px solid var(--line); background: transparent; color: var(--bone-dim); cursor: pointer; }
 .modes button[aria-selected='true'] { border-color: var(--bone); color: var(--bone); background: var(--soot-3); }
 
 .trainer__grid { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }

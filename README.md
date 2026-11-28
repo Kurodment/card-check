@@ -6,6 +6,12 @@
 
 Kart saymayı ve blackjack/poker stratejilerini 3D bir masada öğreten açık kaynak site. Three.js + Vite ile yazıldı, sunucu gerektirmez.
 
+| Masa: her eşya bir ders | Ders: krupiye anlatır, sen karar verirsin | Poker masası: botlara karşı |
+|---|---|---|
+| ![Lambanın altında, üstünde on ders eşyası olan masa](docs/img/masa.jpg) | ![Sapmalar dersi: sigorta sorusu ve gerçek sayım etiketi](docs/img/ders.jpg) | ![Poker masası: oyuncunun iki kartı, etrafında rakipler](docs/img/poker.jpg) |
+
+**Telefona kurulabilir:** Site bir uygulama gibi ana ekrana eklenebilir (tarayıcı menüsünde "Ana ekrana ekle"). Bir kez açıldıktan sonra internetsiz de çalışır; krupiyenin ses kayıtları çalındıkça cihaza kaydedilir.
+
 ## Şu an neler var
 
 Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü, grenli, piksel efektli bir 3D masa. Masadaki her eşya bir derstir ve hiç kart tutmamış biri için yazılmıştır. Krupiye anlatır; sen kartları tıklayarak ve seçim yaparak ilerlersin.
@@ -65,6 +71,18 @@ npm run voice         # sadece eksik cümleleri seslendirir
 API anahtarı `.env.local` dosyasında durur (`ELEVENLABS_API_KEY=...`); bu dosya git'e eklenmez.
 
 `main` dalına yapılan her push, GitHub Actions ile GitHub Pages'e yayınlanır.
+
+## Katkı
+
+Hata bulduysan ya da bir fikrin varsa [issue aç](https://github.com/Kurodment/card-check/issues). Kod katkısı için:
+
+1. Depoyu çatalla (fork), `npm install` ve `npm run dev` ile çalıştır.
+2. Değişikliğini yap. Sitedeki bütün metinler **Türkçe** ve hiç kart tutmamış birinin anlayacağı dilde olmalı.
+3. `npm test` ve `npm run build` geçsin. Kural ya da motor değişikliği yaptıysan `tests/` altına test ekle.
+4. Yeni bir ders eklemek için: `src/school/modules/` altına bir modül yaz, `src/school/stations.js`'e durağı, `src/school/hub.js`'e masadaki eşyasını, `src/pages/school.js`'e yükleyicisini ekle. `npm run voice:check` hangi cümlelerin seslendirilmesi gerektiğini gösterir.
+5. Görsel tarz özgün kalmalı: başka bir oyundan ya da gerçek bir markadan karakter, logo, desen veya ses kopyalama.
+
+Ayrıntılı plan ve neyin bittiği: [docs/YOL-HARITASI.md](docs/YOL-HARITASI.md)
 
 ## Not
 

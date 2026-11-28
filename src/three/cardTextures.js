@@ -50,24 +50,32 @@ function cardShape(ctx) {
   ctx.roundRect(2, 2, W - 4, H - 4, RADIUS);
 }
 
+/** Kart kâğıdının kumlanması: bir kez üretilen küçük, tekrarlanan bir desen (her kartta piksel piksel hesap yapılmaz) */
+let paperPattern = null;
+function paper(ctx) {
+  if (!paperPattern) {
+    const c = canvas(128, 128);
+    const p = c.getContext('2d');
+    const img = p.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const dark = Math.random() < 0.5;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = dark ? 0 : 255;
+      img.data[i + 3] = Math.random() * 7;
+    }
+    p.putImageData(img, 0, 0);
+    paperPattern = c;
+  }
+  return ctx.createPattern(paperPattern, 'repeat');
+}
+
 /** Temiz beyaz kart kâğıdı, çok hafif doku ve ince kenar */
 function base(ctx) {
   ctx.clearRect(0, 0, W, H);
   cardShape(ctx);
   ctx.fillStyle = STOCK;
   ctx.fill();
-  ctx.save();
-  ctx.clip();
-  const img = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-  for (let i = 0; i < img.data.length; i += 4) {
-    if (!img.data[i + 3]) continue;
-    const n = (Math.random() - 0.5) * 6;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
-  }
-  ctx.putImageData(img, 0, 0);
-  ctx.restore();
+  ctx.fillStyle = paper(ctx);
+  ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = 'rgba(0,0,0,.28)';
   cardShape(ctx);
@@ -618,9 +626,9 @@ function noisy(size, color, amount, blotches = 0, dark = 0.22) {
   return t;
 }
 
-export const feltTexture = () => noisy(1024, '#24402f', 22, 40, 0.12);
+export const feltTexture = () => noisy(512, '#24402f', 22, 20, 0.12);
 export const woodTexture = () => noisy(256, '#3a2416', 26, 6);
-export const wallTexture = () => noisy(512, '#2a2622', 30, 30);
+export const wallTexture = () => noisy(256, '#2a2622', 30, 14);
 
 /** Keçe üzerindeki soluk yay baskı */
 export function feltPrintTexture(lines) {

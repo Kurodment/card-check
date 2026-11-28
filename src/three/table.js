@@ -164,7 +164,7 @@ export async function createTable(container, opts = {}) {
 
   // --- Oda -----------------------------------------------------------------
   const wallTex = wallTexture();
-  wallTex.repeat.set(4, 2);
+  wallTex.repeat.set(8, 4);
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 1 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), wallMat);
   floor.rotation.x = -Math.PI / 2;

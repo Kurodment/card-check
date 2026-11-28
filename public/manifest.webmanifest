@@ -1,0 +1,17 @@
+{
+  "name": "Card Check: kart sayma, blackjack ve poker okulu",
+  "short_name": "Card Check",
+  "description": "Hiç kart tutmamış biri için 3D masada kart sayma, blackjack ve poker dersleri, antrenman ve oyun masaları.",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0b0a",
+  "theme_color": "#0d0b0a",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

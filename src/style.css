@@ -1,3 +1,13 @@
+/* VT323 yüklenene kadar kullanılan yedek yazı tipi, VT323'ün genişliğine ve satır ölçülerine uydurulur:
+   yazı tipi geldiğinde satırlar sarılmaz, sayfa kaymaz. */
+@font-face {
+  font-family: 'VT323 Yedek';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Courier');
+  size-adjust: 66.7%;
+  ascent-override: 120%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
 :root {
   --soot: #0d0b0a;
   --soot-2: #161311;
@@ -7,13 +17,14 @@
   --bone-dim: #9a9080;
   --blood: #8e1c1c;
   --blood-hi: #b02a22;
+  --blood-text: #d64a3e; /* koyu zeminde okunur kırmızı yazı */
   --sodium: #e2b45a;
   --felt: #24402f;
   --plus: #8fbf7f;
   --zero: #b3a88f;
   --minus: #e0705f;
 
-  --pixel: 'VT323', 'Courier New', monospace;
+  --pixel: 'VT323', 'VT323 Yedek', monospace;
   --type: 'Courier Prime', 'Courier New', monospace;
 
   --step--1: 0.9rem;
@@ -59,7 +70,7 @@ kbd {
   padding: 0 0.35em;
   border: 1px solid currentColor;
   border-radius: 3px;
-  opacity: 0.7;
+  opacity: 0.9;
 }
 
 .wrap { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
