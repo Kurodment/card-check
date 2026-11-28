@@ -52,3 +52,8 @@ section.settings__group { margin-top: 3rem; }
   .set-row { grid-template-columns: 1fr; gap: 0.5rem; }
   .switch { justify-self: start; }
 }
+.set-voice { display: flex; gap: 0.5rem; }
+.set-voice select { flex: 1; min-width: 0; }
+.set-voice .btn { min-height: 2.4rem; font-size: 1.3rem; padding: 0.2rem 0.9rem; }
+#voice-note:empty { display: none; }
+#voice-note { color: var(--sodium) !important; }

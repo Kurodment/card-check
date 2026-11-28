@@ -1,5 +1,6 @@
 import { reducedMotion } from '../three/table.js';
 import { settings, TYPE_STEP } from '../core/settings.js';
+import { voice } from '../core/voice.js';
 
 export class Abort extends Error {}
 
@@ -65,6 +66,7 @@ export class Lesson {
       p.reject(new Abort());
     }
     this.pending.clear();
+    voice.stop();
     this.dom.dialog.hidden = true;
     this.T.onPick = null;
     this.T.pickCards = false;
@@ -86,6 +88,7 @@ export class Lesson {
     whoEl.textContent = who;
     choices.innerHTML = '';
     more.hidden = true;
+    this._speech = voice.say(text);
     const segs = segments(text);
     const total = segs.reduce((a, s) => a + s.t.length, 0);
     const step = TYPE_STEP[settings.get('typeSpeed')] ?? 2;
@@ -135,6 +138,13 @@ export class Lesson {
         window.removeEventListener('keydown', go);
       };
       onCleanup(off);
+      // Otomatik geçiş: konuşma bitince kendiliğinden devam et
+      if (settings.get('voiceAuto') && voice.enabled && this._speech) {
+        const mine = this._speech;
+        mine.then((finished) => {
+          if (finished && this._speech === mine && !more.hidden) setTimeout(() => go({ type: 'auto' }), 450);
+        });
+      }
       // Daktiloyu geçen tıklama devam sayılmasın
       setTimeout(() => {
         dialog.addEventListener('click', go);
@@ -200,6 +210,7 @@ export class Lesson {
           buttons[i].classList.add('is-wrong');
           this.dom.note.textContent = o.why ?? 'Bu değil. Bir daha dene.';
           this.dom.note.hidden = false;
+          voice.say(this.dom.note.textContent);
         }
       };
       buttons.forEach((b, i) => b.addEventListener('click', () => handler(i)));
@@ -250,6 +261,7 @@ export class Lesson {
         } else {
           this.dom.note.textContent = wrong(card);
           this.dom.note.hidden = false;
+          voice.say(this.dom.note.textContent);
         }
       };
       onCleanup(() => {

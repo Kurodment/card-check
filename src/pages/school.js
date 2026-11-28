@@ -2,6 +2,8 @@ import '../style.css';
 import './school.css';
 import { mountLayout } from '../layout.js';
 import { createTable } from '../three/table.js';
+import { settings } from '../core/settings.js';
+import { voice, voiceSupported } from '../core/voice.js';
 import { Lesson, Abort } from '../school/engine.js';
 import { buildStations, layoutStations, progress, STATIONS } from '../school/hub.js';
 import deste from '../school/modules/deste.js';
@@ -188,6 +190,28 @@ async function backToHub(finished) {
 }
 
 $('lesson-exit').addEventListener('click', () => lesson?.abort());
+// Ses aç/kapat
+const voiceBtn = $('voice-toggle');
+function drawVoiceBtn() {
+  const on = settings.get('voiceOn');
+  voiceBtn.innerHTML = `Ses: ${on ? 'açık' : 'kapalı'} <kbd>M</kbd>`;
+  voiceBtn.setAttribute('aria-pressed', String(on));
+}
+function toggleVoice() {
+  settings.set('voiceOn', !settings.get('voiceOn'));
+  if (!settings.get('voiceOn')) voice.stop();
+  drawVoiceBtn();
+}
+if (voiceSupported) {
+  drawVoiceBtn();
+  voiceBtn.addEventListener('click', toggleVoice);
+  window.addEventListener('keydown', (e) => {
+    if ((e.key === 'm' || e.key === 'M') && !e.target.matches('input, select, textarea')) toggleVoice();
+  });
+} else {
+  voiceBtn.hidden = true;
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (lesson) lesson.abort();

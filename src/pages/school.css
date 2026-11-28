@@ -39,6 +39,7 @@
   color: var(--bone-dim);
 }
 .lesson-bar .btn { font-size: 1.3rem; min-height: 2.4rem; background: rgba(13, 11, 10, 0.7); }
+.lesson-bar__voice { margin-left: auto; }
 .is-lesson .site-header { display: none; }
 
 /* İstasyon etiketleri -------------------------------------------------- */

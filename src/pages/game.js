@@ -6,6 +6,7 @@ import { makeTray } from '../three/tray.js';
 import { makeShoe, hiLo, fmtCount } from '../core/deck.js';
 import { handTotal, isBlackjack, describeHand, bestAction, deviation, betUnits, explainAction } from '../core/blackjack.js';
 import { settings } from '../core/settings.js';
+import { voice } from '../core/voice.js';
 
 mountLayout();
 
@@ -95,7 +96,10 @@ function updateHud() {
 }
 
 const fmt = (t) => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-const msg = (t) => ($('g-msg').innerHTML = fmt(t));
+const msg = (t) => {
+  $('g-msg').innerHTML = fmt(t);
+  if (t && OPT.voiceGame) voice.say(t);
+};
 
 let keyMap = {};
 function choose(opts) {
@@ -423,7 +427,8 @@ async function finish(text) {
   persist();
   updateHud();
   const prev = $('g-msg').textContent;
-  msg(OPT.coach && prev && !prev.startsWith('Önerilen') ? `${text} <span class="g-prev">${fmt(prev)}</span>` : text);
+  $('g-msg').innerHTML = fmt(OPT.coach && prev && !prev.startsWith('Önerilen') ? `${text} <span class="g-prev">${fmt(prev)}</span>` : text);
+  if (OPT.voiceGame) voice.say(text, { queue: true });
   if (OPT.quizEvery && S.hands % OPT.quizEvery === 0) {
     await T.wait(0.6);
     const v = await askCount();

@@ -2,6 +2,7 @@ import '../style.css';
 import './settings.css';
 import { mountLayout } from '../layout.js';
 import { settings, STORAGE } from '../core/settings.js';
+import { voice, voiceSupported, turkishVoices, onVoicesReady } from '../core/voice.js';
 
 mountLayout();
 
@@ -15,6 +16,17 @@ const GROUPS = [
       { key: 'grain', type: 'toggle', label: 'Gren ve tarama çizgileri', hint: 'Görüntüdeki kumlanma ve ince yatay çizgiler.' },
       { key: 'flicker', type: 'toggle', label: 'Lamba titremesi', hint: 'Lambanın ara sıra titremesi ve neon tabelanın yanıp sönmesi. Işığa duyarlıysan kapat.' },
       { key: 'animSpeed', type: 'select', label: 'Kart animasyon hızı', options: [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']] },
+    ],
+  },
+  {
+    title: 'Sesli anlatım',
+    items: [
+      { key: 'voiceOn', type: 'toggle', label: 'Krupiyeyi sesli dinle', hint: 'Derslerde krupiyenin her cümlesi sesli okunur. Derste M tuşuyla da açıp kapatabilirsin.' },
+      { key: 'voiceName', type: 'voice', label: 'Ses', hint: 'Tarayıcında yüklü Türkçe sesler. Microsoft Edge’in "Natural" sesleri en doğal olanlardır.' },
+      { key: 'voiceRate', type: 'range', label: 'Konuşma hızı', min: 0.7, max: 1.5, step: 0.1, fmt: (v) => `${Number(v).toFixed(1).replace('.', ',')}x` },
+      { key: 'voiceVolume', type: 'range', label: 'Ses düzeyi', min: 0.1, max: 1, step: 0.1, fmt: (v) => `%${Math.round(v * 100)}` },
+      { key: 'voiceAuto', type: 'toggle', label: 'Konuşma bitince otomatik geç', hint: 'Açıkken dersi hiç dokunmadan dinleyebilirsin; soru gelince seni bekler.' },
+      { key: 'voiceGame', type: 'toggle', label: 'Blackjack masasında koçu seslendir', hint: 'Koçun önerileri ve el sonuçları sesli okunur.' },
     ],
   },
   {
@@ -32,7 +44,7 @@ const GROUPS = [
       { key: 'devs', type: 'toggle', label: 'Sapmalar', hint: 'Koç, gerçek sayıma göre değişen hamleleri de hesaba katar. Temel stratejiyi bildikten sonra aç.' },
       { key: 'quizEvery', type: 'select', label: 'Sayımı sor', hint: 'Belirli aralıklarla akan sayımı sorar.', options: [['0', 'Hiç'], ['3', 'Her 3 elde'], ['5', 'Her 5 elde'], ['10', 'Her 10 elde']], num: true },
       { key: 'decks', type: 'select', label: 'Deste sayısı', hint: 'Bir sonraki karıştırmada uygulanır. Az deste = sayım daha hızlı etkili olur.', options: [['1', '1 deste'], ['2', '2 deste'], ['6', '6 deste'], ['8', '8 deste']], num: true },
-      { key: 'penetration', type: 'range', label: 'Penetrasyon', hint: 'Karıştırmadan önce destelerin ne kadarının dağıtılacağı. Yüksek penetrasyon sayana daha çok fırsat verir.', min: 50, max: 90, step: 5, unit: '%' },
+      { key: 'penetration', type: 'range', label: 'Penetrasyon', hint: 'Karıştırmadan önce destelerin ne kadarının dağıtılacağı. Yüksek penetrasyon sayana daha çok fırsat verir.', min: 50, max: 90, step: 5, fmt: (v) => `%${v}` },
       { key: 'startBank', type: 'select', label: 'Başlangıç kasası', hint: 'Kasa bitince ya da sıfırlayınca bu miktarla başlarsın.', options: [['500', '500'], ['1000', '1.000'], ['5000', '5.000']], num: true },
     ],
   },
@@ -57,6 +69,15 @@ function control(item) {
       <span class="switch" aria-hidden="true"></span>
     </label>`;
   }
+  if (item.type === 'voice') {
+    return `<div class="set-row">
+      <label class="set-row__text" for="${id}"><b>${item.label}</b><small>${item.hint}</small><small id="voice-note"></small></label>
+      <div class="set-voice">
+        <select id="${id}" data-key="${item.key}"><option value="">Otomatik</option></select>
+        <button type="button" class="btn btn--ghost" id="voice-test">Dene</button>
+      </div>
+    </div>`;
+  }
   if (item.type === 'select') {
     return `<div class="set-row">
       <label class="set-row__text" for="${id}"><b>${item.label}</b>${item.hint ? `<small>${item.hint}</small>` : ''}</label>
@@ -66,7 +87,7 @@ function control(item) {
     </div>`;
   }
   return `<div class="set-row">
-    <label class="set-row__text" for="${id}"><b>${item.label}: <output id="${id}-out">${item.unit ?? ''}${v}</output></b>${item.hint ? `<small>${item.hint}</small>` : ''}</label>
+    <label class="set-row__text" for="${id}"><b>${item.label}: <output id="${id}-out">${item.fmt(v)}</output></b>${item.hint ? `<small>${item.hint}</small>` : ''}</label>
     <input type="range" id="${id}" data-key="${item.key}" data-num min="${item.min}" max="${item.max}" step="${item.step}" value="${v}" />
   </div>`;
 }
@@ -75,6 +96,10 @@ function render() {
   form.innerHTML = GROUPS.map(
     (g) => `<fieldset class="settings__group"><legend><h2>${g.title}</h2></legend>${g.items.map(control).join('')}</fieldset>`,
   ).join('') + '<button type="button" class="btn btn--ghost" id="s-defaults">Bütün ayarları varsayılana döndür</button>';
+  fillVoices();
+  document.getElementById('voice-test')?.addEventListener('click', () =>
+    voice.say('Masaya hoş geldin. Kupa yedilisi artı bir değil, sıfırdır. Gerçek sayım artı 2.', { force: true }),
+  );
   document.getElementById('s-defaults').addEventListener('click', () => {
     settings.reset();
     render();
@@ -92,11 +117,30 @@ form.addEventListener('change', (e) => {
   if (key === 'textSize') document.documentElement.classList.toggle('text-lg', value === 'buyuk');
   saved();
 });
+const ITEMS = Object.fromEntries(GROUPS.flatMap((g) => g.items).map((i) => [i.key, i]));
 form.addEventListener('input', (e) => {
   if (e.target.type !== 'range') return;
   const out = document.getElementById(`${e.target.id}-out`);
-  if (out) out.textContent = `%${e.target.value}`;
+  if (out) out.textContent = ITEMS[e.target.dataset.key].fmt(Number(e.target.value));
 });
+
+function fillVoices() {
+  const sel = document.getElementById('s-voiceName');
+  const note = document.getElementById('voice-note');
+  if (!sel) return;
+  if (!voiceSupported) {
+    sel.disabled = true;
+    note.textContent = 'Bu tarayıcı sesli okumayı desteklemiyor.';
+    return;
+  }
+  const current = settings.get('voiceName');
+  const list = turkishVoices();
+  sel.innerHTML = '<option value="">Otomatik</option>' + list.map((v) => `<option value="${v.name}" ${v.name === current ? 'selected' : ''}>${v.name}</option>`).join('');
+  note.textContent = list.length
+    ? ''
+    : 'Bu tarayıcıda Türkçe ses bulunamadı. Okuma yine çalışır ama aksanlı olabilir. Windows’ta Ayarlar > Saat ve dil > Konuşma bölümünden Türkçe ses ekleyebilir ya da Microsoft Edge kullanabilirsin.';
+}
+onVoicesReady(fillVoices);
 
 // Veriler
 const DATA = [

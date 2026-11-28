@@ -8,6 +8,13 @@ export const DEFAULTS = {
   grain: true,
   flicker: true,
   animSpeed: 'normal', // yavas | normal | hizli
+  // Sesli anlatım
+  voiceOn: true,
+  voiceName: '', // boş = otomatik (en iyi Türkçe ses)
+  voiceRate: 1,
+  voiceVolume: 1,
+  voiceAuto: false, // konuşma bitince otomatik devam
+  voiceGame: true, // blackjack masasında koçu seslendir
   // Dersler
   typeSpeed: 'normal', // yavas | normal | hizli | aninda
   textSize: 'normal', // normal | buyuk
