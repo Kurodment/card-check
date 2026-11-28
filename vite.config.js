@@ -1,0 +1,19 @@
+import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+
+const r = (p) => fileURLToPath(new URL(p, import.meta.url));
+
+export default defineConfig({
+  base: './',
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      input: {
+        main: r('./index.html'),
+        hilo: r('./hi-lo.html'),
+        antrenman: r('./antrenman.html'),
+      },
+    },
+  },
+});

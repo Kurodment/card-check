@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Card Check — Kart saymayı 3D masada öğren</title>
+    <meta name="description" content="Blackjack'te Hi-Lo kart sayma sistemini adım adım öğren ve 3D antrenman masasında hızını geliştir." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23b3242b'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23ece6d6' stroke-width='3' stroke-dasharray='4 3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="home">
+    <header id="site-header"></header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__stage" id="hero-stage"></div>
+        <div class="hero__copy">
+          <h1 id="hero-title">Masaya düşen her kart bir ipucu.</h1>
+          <p>Krupiye altı desteden dağıtıyor. Sağ alttaki sayım her kartla değişiyor: Hi-Lo sistemi tam olarak bunu yapar. Burada önce mantığını öğrenir, sonra aynı masada kendi hızını ölçersin.</p>
+          <div class="hero__actions">
+            <a class="btn btn--chip" href="./hi-lo.html">Derse başla</a>
+            <a class="btn" href="./antrenman.html">Antrenman masasını aç</a>
+          </div>
+        </div>
+        <div class="hero__hud" aria-live="off">
+          <div class="hud__label">Akan sayım</div>
+          <div class="hud__count" id="hud-count">0</div>
+          <div class="hud__meta">
+            <span>Son kart <b id="hud-last">—</b></span>
+            <span>Kalan deste <b id="hud-decks">6.0</b></span>
+            <span>Gerçek sayım <b id="hud-true">0</b></span>
+          </div>
+          <button class="hud__pause" id="hud-pause" type="button">Duraklat</button>
+        </div>
+      </section>
+
+      <section class="groups wrap" aria-labelledby="groups-title">
+        <h2 id="groups-title">Üç grup, tek kural</h2>
+        <p class="lede">Her kartı gördüğün anda bir sayıya çevirirsin ve toplamı aklında tutarsın. Toplam yükseldikçe destede senin lehine olan büyük kartlar birikmiştir.</p>
+        <div class="groups__grid">
+          <article class="group group--plus">
+            <div class="group__val">+1</div>
+            <div class="group__cards" data-cards="2♠ 3♥ 4♣ 5♦ 6♠"></div>
+            <h3>Küçük kartlar</h3>
+            <p>2'den 6'ya kadar. Destelerden çıktıkça krupiyenin işi zorlaşır; bu yüzden sayıma bir eklersin.</p>
+          </article>
+          <article class="group group--zero">
+            <div class="group__val">0</div>
+            <div class="group__cards" data-cards="7♦ 8♣ 9♥"></div>
+            <h3>Nötr kartlar</h3>
+            <p>7, 8 ve 9. Kimseyi belirgin şekilde etkilemezler. Görürsün, geçersin.</p>
+          </article>
+          <article class="group group--minus">
+            <div class="group__val">−1</div>
+            <div class="group__cards" data-cards="10♣ J♥ Q♠ K♦ A♣"></div>
+            <h3>Büyük kartlar</h3>
+            <p>10, vale, kız, papaz ve as. Senin blackjack ve double şansın bunlarda; her biri çıktığında sayımdan bir düşersin.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="path" aria-labelledby="path-title">
+        <div class="wrap path__inner">
+          <div>
+            <h2 id="path-title">Ders sırası</h2>
+            <p>Her adım bir öncekinin üstüne kurulur. Sırayla git; her bölümün sonunda küçük bir alıştırma var.</p>
+          </div>
+          <ol class="path__list">
+            <li><a href="./hi-lo.html#neden">Sayım neden işe yarar</a><span>Büyük kartların oyuncuya sağladığı avantaj</span></li>
+            <li><a href="./hi-lo.html#degerler">Kart değerleri</a><span>+1, 0, −1 gruplarını refleks haline getir</span></li>
+            <li><a href="./hi-lo.html#akan">Akan sayım</a><span>Kartları sayarken çiftleri birbirine iptal ettir</span></li>
+            <li><a href="./hi-lo.html#gercek">Gerçek sayım</a><span>Akan sayımı kalan desteye böl</span></li>
+            <li><a href="./hi-lo.html#bahis">Bahis aralığı</a><span>Sayıma göre bahsi büyüt ya da küçült</span></li>
+            <li><a href="./hi-lo.html#strateji">Temel strateji</a><span>Sayım olmadan önce doğru oynamayı öğren</span></li>
+            <li><a href="./hi-lo.html#sapmalar">Sapmalar</a><span>Sayım yüksekken stratejiyi esnet</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="edge wrap" aria-labelledby="edge-title">
+        <h2 id="edge-title">Gerçekçi beklenti</h2>
+        <div class="edge__grid">
+          <div class="edge__fig"><b>%0,5</b><span>Temel stratejiyle oynayan birine karşı kasanın ortalama avantajı</span></div>
+          <div class="edge__fig"><b>%1</b><span>İyi sayım ve bahis aralığıyla ulaşılabilecek yaklaşık oyuncu avantajı</span></div>
+          <div class="edge__fig"><b>0</b><span>Sürekli karıştırıcı makinelerde ya da online RNG masalarında sayımın etkisi</span></div>
+        </div>
+        <p>Kart sayma küçük ama gerçek bir matematiksel avantajdır. Kısa vadede yine kaybedebilirsin. Bu site bu beceriyi bir zihin egzersizi ve olasılık dersi olarak öğretir.</p>
+      </section>
+
+      <section class="roadmap wrap" aria-labelledby="roadmap-title">
+        <h2 id="roadmap-title">Sırada ne var</h2>
+        <ul>
+          <li class="is-live"><b>Blackjack: Hi-Lo sayımı</b> Ders ve üç modlu antrenman masası. Şu an açık.</li>
+          <li><b>Blackjack: temel strateji antrenörü</b> El el karar verip anında geri bildirim alacağın masa.</li>
+          <li><b>Poker</b> Başlangıç elleri, pozisyon, pot oranları ve beklenen değer.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/home.js"></script>
+  </body>
+</html>

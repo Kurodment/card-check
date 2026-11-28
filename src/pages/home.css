@@ -1,0 +1,140 @@
+.hero {
+  position: relative;
+  min-height: max(640px, 100svh);
+  background: var(--felt-deep);
+  color: var(--stock);
+  overflow: hidden;
+}
+
+.hero__stage { position: absolute; inset: 0; }
+.hero__stage canvas { display: block; width: 100%; height: 100%; }
+
+.hero__copy {
+  position: absolute;
+  left: clamp(1.25rem, 5vw, 4rem);
+  bottom: clamp(2rem, 8vh, 5rem);
+  width: min(34rem, calc(100% - 2.5rem));
+  text-shadow: 0 2px 18px rgba(10, 42, 37, 0.9);
+}
+
+.hero__copy h1 {
+  font-size: var(--step-4);
+  font-weight: 900;
+  line-height: 0.9;
+  margin-bottom: 0.35em;
+}
+
+.hero__copy p { font-size: var(--step-1); line-height: 1.45; max-width: 32ch; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+
+.hero__hud {
+  position: absolute;
+  right: clamp(1.25rem, 4vw, 3rem);
+  bottom: clamp(2rem, 8vh, 5rem);
+  text-align: right;
+  font-family: var(--display);
+}
+
+.hud__label { font-weight: 600; font-size: 1.2rem; color: var(--brass); }
+.hud__count {
+  font-size: var(--step-5);
+  font-weight: 900;
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+  color: var(--stock);
+}
+.hud__count[data-sign='1'] { color: #9fd8a8; }
+.hud__count[data-sign='-1'] { color: #f0a29c; }
+.hud__meta { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.4rem; font-size: 1.05rem; font-weight: 600; opacity: 0.85; }
+.hud__meta b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.hud__pause {
+  margin-top: 0.7rem;
+  font: 600 0.95rem var(--display);
+  color: inherit;
+  background: none;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 999px;
+  padding: 0.25rem 0.9rem;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .hero { min-height: auto; display: flex; flex-direction: column; }
+  .hero__stage { position: relative; height: 58svh; min-height: 360px; }
+  .hero__hud { top: 6.5rem; bottom: auto; }
+  .hud__count { font-size: 5rem; }
+  .hero__copy { position: static; width: auto; padding: 0 1.25rem 3rem; }
+}
+
+/* Gruplar */
+.groups { padding: 6rem 0 5rem; }
+.lede { font-size: var(--step-1); line-height: 1.5; color: var(--ink-soft); }
+.groups__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 3rem;
+  border-top: 3px solid var(--ink);
+}
+.group { padding: 1.5rem 1.75rem 0 0; }
+.group + .group { padding-left: 1.75rem; border-left: 1px solid var(--stock-2); }
+.group__val { font-family: var(--display); font-weight: 900; font-size: 6rem; line-height: 1; }
+.group--plus .group__val { color: var(--plus); }
+.group--zero .group__val { color: var(--zero); }
+.group--minus .group__val { color: var(--minus); }
+.group__cards { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.8rem 0 1.4rem; font-size: 1.15rem; }
+@media (max-width: 760px) {
+  .groups__grid { grid-template-columns: 1fr; }
+  .group, .group + .group { padding: 1.5rem 0 0; border-left: 0; }
+  .group + .group { border-top: 1px solid var(--stock-2); }
+}
+
+/* Ders sırası */
+.path { background: var(--felt); color: var(--stock); padding: 5rem 0; }
+.path__inner { display: grid; grid-template-columns: 1fr 1.6fr; gap: 3rem; align-items: start; }
+.path__list { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.path__list li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  column-gap: 0.5rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--felt-line);
+}
+.path__list li::before {
+  content: counter(step);
+  grid-row: span 2;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--brass);
+}
+.path__list a { font-family: var(--display); font-weight: 800; font-size: 1.6rem; text-decoration: none; line-height: 1.1; }
+.path__list a:hover { text-decoration: underline; }
+.path__list span { opacity: 0.75; font-size: var(--step--1); }
+@media (max-width: 760px) { .path__inner { grid-template-columns: 1fr; gap: 1rem; } }
+
+/* Avantaj */
+.edge { padding: 5.5rem 0 3rem; }
+.edge__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 2rem 0 2.5rem; }
+.edge__fig b { display: block; font-family: var(--display); font-weight: 900; font-size: 4.2rem; line-height: 1; color: var(--chip); }
+.edge__fig span { display: block; margin-top: 0.4rem; color: var(--ink-soft); font-size: var(--step--1); max-width: 26ch; }
+@media (max-width: 760px) { .edge__grid { grid-template-columns: 1fr; gap: 1.25rem; } }
+
+/* Yol haritası */
+.roadmap { padding: 2rem 0 6rem; }
+.roadmap ul { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+.roadmap li { padding: 1rem 0 1rem 1.6rem; border-top: 1px solid var(--stock-2); position: relative; color: var(--ink-soft); }
+.roadmap li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1.45rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--ink-soft);
+}
+.roadmap li.is-live { color: var(--ink); }
+.roadmap li.is-live::before { background: var(--chip); border-color: var(--chip); }
+.roadmap b { display: block; font-family: var(--display); font-weight: 800; font-size: 1.45rem; color: var(--ink); }

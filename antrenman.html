@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Antrenman masası — Card Check</title>
+    <meta name="description" content="3D masada kart sayma antrenmanı: deste sayımı, gerçek sayım tahmini ve hızlı kart değerleri." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23b3242b'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23ece6d6' stroke-width='3' stroke-dasharray='4 3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="antrenman" class="on-felt">
+    <header id="site-header" class="is-solid"></header>
+
+    <main class="trainer">
+      <div class="trainer__top">
+        <h1>Antrenman masası</h1>
+        <div class="modes" role="tablist" aria-label="Antrenman modu">
+          <button role="tab" type="button" data-mode="sayim" aria-selected="true">Deste sayımı</button>
+          <button role="tab" type="button" data-mode="gercek" aria-selected="false">Gerçek sayım</button>
+          <button role="tab" type="button" data-mode="hizli" aria-selected="false">Hızlı kart</button>
+        </div>
+      </div>
+
+      <div class="trainer__grid">
+        <div class="stage" id="stage">
+          <div class="stage__hud" id="stage-hud" aria-live="polite"></div>
+        </div>
+
+        <aside class="panel">
+          <!-- Deste sayımı -->
+          <section data-panel="sayim">
+            <h2>Deste sayımı</h2>
+            <p>Kartlar belirlediğin hızda açılır. Sonunda akan sayımı soracağım. Hedef: 52 kartı 30 saniyenin altında hatasız saymak.</p>
+            <div class="field">
+              <label for="s-count">Kart sayısı</label>
+              <select id="s-count">
+                <option value="10">10 kart</option>
+                <option value="20" selected>20 kart</option>
+                <option value="30">30 kart</option>
+                <option value="52">Tam deste (52)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-speed">Hız: <output id="s-speed-out">1,5</output> kart/sn</label>
+              <input id="s-speed" type="range" min="0.5" max="5" step="0.5" value="1.5" />
+            </div>
+            <label class="check"><input id="s-pairs" type="checkbox" /> İkişer kart aç</label>
+            <button class="btn btn--chip wide" id="s-start" type="button">Dağıtmaya başla</button>
+
+            <form class="answer" id="s-answer" hidden>
+              <label for="s-input">Akan sayım kaç?</label>
+              <div class="answer__row">
+                <input id="s-input" type="number" inputmode="numeric" step="1" required />
+                <button class="btn btn--chip" type="submit">Kontrol et</button>
+              </div>
+            </form>
+            <div class="result" id="s-result" aria-live="polite"></div>
+          </section>
+
+          <!-- Gerçek sayım -->
+          <section data-panel="gercek" hidden>
+            <h2>Gerçek sayım</h2>
+            <p>Altı desteli ayakkabı. Soldaki ıskarta kutusuna bak, kaç deste oynandığını tahmin et, akan sayımı kalan desteye böl ve aşağı yuvarla.</p>
+            <div class="rc-box">
+              <span>Akan sayım</span>
+              <output id="g-rc">0</output>
+            </div>
+            <label class="check"><input id="g-help" type="checkbox" /> Kalan desteyi yazıyla göster</label>
+            <p class="g-help" id="g-help-text" hidden></p>
+            <form class="answer" id="g-answer">
+              <label for="g-input">Gerçek sayım kaç?</label>
+              <div class="answer__row">
+                <input id="g-input" type="number" inputmode="numeric" step="1" required />
+                <button class="btn btn--chip" type="submit">Kontrol et</button>
+              </div>
+            </form>
+            <button class="btn wide" id="g-next" type="button">Yeni durum</button>
+            <div class="result" id="g-result" aria-live="polite"></div>
+          </section>
+
+          <!-- Hızlı kart -->
+          <section data-panel="hizli" hidden>
+            <h2>Hızlı kart</h2>
+            <p>30 kart tek tek açılır. Her birinin Hi-Lo değerini olabildiğince hızlı seç. Klavye: ← −1, ↓ 0, → +1.</p>
+            <button class="btn btn--chip wide" id="h-start" type="button">Başla</button>
+            <div class="h-buttons" role="group" aria-label="Kartın değeri">
+              <button class="btn" data-v="-1" type="button" disabled>−1</button>
+              <button class="btn" data-v="0" type="button" disabled>0</button>
+              <button class="btn" data-v="1" type="button" disabled>+1</button>
+            </div>
+            <div class="result" id="h-result" aria-live="polite"></div>
+          </section>
+
+          <dl class="records" id="records"></dl>
+        </aside>
+      </div>
+    </main>
+
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/trainer.js"></script>
+  </body>
+</html>

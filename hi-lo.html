@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hi-Lo dersi — Card Check</title>
+    <meta name="description" content="Hi-Lo kart sayma sistemi: kart değerleri, akan sayım, gerçek sayım, bahis aralığı, temel strateji ve sapmalar." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23b3242b'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23ece6d6' stroke-width='3' stroke-dasharray='4 3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="hilo">
+    <header id="site-header" class="is-solid"></header>
+
+    <div class="lesson-head">
+      <div class="wrap">
+        <h1>Hi-Lo ile kart saymak</h1>
+        <p>Dünyada en çok kullanılan sayma sistemi. Öğrenmesi bir akşam sürer, akıcı hale getirmesi birkaç hafta. Sekiz kısa bölüm; bazılarında hemen deneyebileceğin bir alıştırma var.</p>
+      </div>
+    </div>
+
+    <div class="lesson wrap">
+      <nav class="toc" aria-label="Bölümler">
+        <ol>
+          <li><a href="#neden">Sayım neden işe yarar</a></li>
+          <li><a href="#degerler">Kart değerleri</a></li>
+          <li><a href="#akan">Akan sayım</a></li>
+          <li><a href="#gercek">Gerçek sayım</a></li>
+          <li><a href="#bahis">Bahis aralığı</a></li>
+          <li><a href="#strateji">Temel strateji</a></li>
+          <li><a href="#sapmalar">Sapmalar</a></li>
+          <li><a href="#riskler">Gerçek masada</a></li>
+        </ol>
+      </nav>
+
+      <article class="lesson__body">
+        <section id="neden">
+          <h2><span class="num">1</span>Sayım neden işe yarar</h2>
+          <p>Blackjack'te her el bir öncekinden bağımsız değildir. Çıkan kartlar ayakkabıya geri dönmez, bu yüzden kalan destenin bileşimi el el değişir. Kart sayma bu değişimi takip etmenin yoludur.</p>
+          <p>Kalan kartlar arasında 10'lar ve aslar çoğaldığında oyuncu kazanır, çünkü:</p>
+          <ul>
+            <li>Blackjack daha sık gelir ve sana 3'e 2 öder. Krupiye blackjack yaptığında ise yalnızca 1'e 1 kazanır.</li>
+            <li>Krupiye 12–16 arasında kart çekmek zorundadır. Destede büyük kart çoksa daha sık patlar.</li>
+            <li>10 ve 11'de yaptığın double'lar daha sık tutar.</li>
+          </ul>
+          <p>Küçük kartlar çoğaldığında ise tam tersi olur. Sayım, avantajın ne zaman sende olduğunu söyler; sen de o zaman daha büyük bahis koyarsın.</p>
+        </section>
+
+        <section id="degerler">
+          <h2><span class="num">2</span>Kart değerleri</h2>
+          <p>Hi-Lo her karta üç değerden birini verir. 52 kartlık bir destede yirmi kart +1, on iki kart 0 ve yirmi kart −1 değerindedir. Artılar ve eksiler eşit olduğu için tüm deste sayıldığında toplam sıfırdır. Buna dengeli sistem denir ve kontrol etmesi kolaydır: bir desteyi baştan sona saydığında 0'a ulaşmalısın.</p>
+          <table class="values">
+            <thead><tr><th scope="col">Kartlar</th><th scope="col">Değer</th><th scope="col">Destede</th></tr></thead>
+            <tbody>
+              <tr><td>2, 3, 4, 5, 6</td><td class="val val--plus">+1</td><td>20 kart</td></tr>
+              <tr><td>7, 8, 9</td><td class="val val--zero">0</td><td>12 kart</td></tr>
+              <tr><td>10, J, Q, K, A</td><td class="val val--minus">−1</td><td>20 kart</td></tr>
+            </tbody>
+          </table>
+
+          <div class="drill" id="value-drill">
+            <h3>Alıştırma: bu kart kaç?</h3>
+            <p class="drill__hint">Klavyeden ← (−1), ↓ (0) ve → (+1) tuşlarını da kullanabilirsin.</p>
+            <div class="drill__row">
+              <div class="drill__card" id="vd-card"></div>
+              <div class="drill__buttons" role="group" aria-label="Kartın değeri">
+                <button class="btn" data-v="-1" type="button">−1</button>
+                <button class="btn" data-v="0" type="button">0</button>
+                <button class="btn" data-v="1" type="button">+1</button>
+              </div>
+            </div>
+            <p class="drill__status" id="vd-status" aria-live="polite">Seri: 0</p>
+          </div>
+        </section>
+
+        <section id="akan">
+          <h2><span class="num">3</span>Akan sayım</h2>
+          <p>Ayakkabı yeni karıştırıldığında sayım 0'dan başlar. Masada açılan her kartın değerini toplama eklersin. Bu toplama akan sayım (running count) denir.</p>
+          <div class="example" id="rc-example"></div>
+          <p>Hız için iki alışkanlık edin:</p>
+          <ul>
+            <li><b>Çiftleri iptal et.</b> Masada bir 5 ve bir papaz yan yanaysa ikisi birbirini götürür; tek tek saymana gerek yok.</li>
+            <li><b>Kartı değil grubu gör.</b> Zamanla "bir 4 gördüm" yerine doğrudan "+1" diye düşünmeye başlarsın.</li>
+          </ul>
+
+          <div class="drill" id="rc-drill">
+            <h3>Alıştırma: bu sıranın akan sayımı kaç?</h3>
+            <div class="example" id="rc-cards"></div>
+            <div class="drill__answer">
+              <label for="rc-input">Akan sayım</label>
+              <input id="rc-input" type="number" inputmode="numeric" step="1" />
+              <button class="btn btn--chip" id="rc-check" type="button">Kontrol et</button>
+              <button class="btn" id="rc-new" type="button">Yeni sıra</button>
+            </div>
+            <p class="drill__status" id="rc-status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section id="gercek">
+          <h2><span class="num">4</span>Gerçek sayım</h2>
+          <p>Altı desteli bir ayakkabıda +6, ilk elde ve son destede aynı anlama gelmez. İlk elde +6 beş buçuk desteye yayılmıştır ve etkisi zayıftır. Son destede ise neredeyse kalan her kartı etkiler.</p>
+          <p>Bu yüzden akan sayımı kalan deste sayısına bölersin. Sonuç gerçek sayımdır (true count) ve bahis ile oyun kararlarını ona göre verirsin.</p>
+          <p class="formula">Gerçek sayım = akan sayım ÷ kalan deste</p>
+          <p>Kalan desteyi ıskarta kutusuna bakarak tahmin edersin: kutudaki kart yüksekliğini toplam desteden çıkarırsın. Yarım desteye yuvarlamak yeterlidir. Sonucu aşağı yuvarla (+2,7 → +2); bu, bahsi gereğinden büyük koyma hatasından korur.</p>
+
+          <div class="drill calc">
+            <h3>Hesaplayıcı</h3>
+            <div class="calc__grid">
+              <div>
+                <label for="tc-rc">Akan sayım</label>
+                <input id="tc-rc" type="number" value="8" step="1" />
+              </div>
+              <div>
+                <label for="tc-decks">Kalan deste: <output id="tc-decks-out">3</output></label>
+                <input id="tc-decks" type="range" min="0.5" max="8" step="0.5" value="3" />
+              </div>
+              <div class="calc__out">
+                <span>Gerçek sayım</span>
+                <output id="tc-out">+2</output>
+              </div>
+            </div>
+          </div>
+          <p><a href="./antrenman.html#gercek">Antrenman masasında ıskarta kutusuna bakarak gerçek sayımı tahmin etmeyi dene.</a></p>
+        </section>
+
+        <section id="bahis">
+          <h2><span class="num">5</span>Bahis aralığı</h2>
+          <p>Sayımın tüm faydası bahis farkından gelir. Gerçek sayım +1 ya da altındayken kasa hâlâ öndedir; minimum bahsi koyarsın. Sayım yükseldikçe bahsi büyütürsün. Kabaca kural: her gerçek sayım puanı yaklaşık %0,5 avantaj ekler, başlangıçta ise %0,5 geridesin.</p>
+          <table class="ramp">
+            <thead><tr><th scope="col">Gerçek sayım</th><th scope="col">Bahis (birim)</th><th scope="col">Görsel</th></tr></thead>
+            <tbody id="ramp-body"></tbody>
+          </table>
+          <p>Bir birim, toplam kasanın (bankroll) yaklaşık 1/1000'i olmalıdır. Daha agresif bir aralık daha hızlı kazandırır, ama kasanı tüketme riskini de artırır ve dikkat çeker.</p>
+        </section>
+
+        <section id="strateji">
+          <h2><span class="num">6</span>Temel strateji</h2>
+          <p>Sayım ancak her eli doğru oynadığında işe yarar. Temel strateji, elindeki kartlar ve krupiyenin açık kartına göre matematiksel olarak en iyi hamledir. Sayıma geçmeden önce bu tabloyu ezberlemen gerekir.</p>
+          <p class="rules">Kurallar: 4–8 deste, krupiye soft 17'de durur, split sonrası double serbest, geç teslim var.</p>
+          <div class="tabs" role="tablist" aria-label="Strateji tablosu">
+            <button role="tab" aria-selected="true" data-tab="hard" type="button">Sert eller</button>
+            <button role="tab" aria-selected="false" data-tab="soft" type="button">Yumuşak eller</button>
+            <button role="tab" aria-selected="false" data-tab="pairs" type="button">Çiftler</button>
+          </div>
+          <div class="chart" id="chart" role="tabpanel"></div>
+          <ul class="legend" id="legend"></ul>
+        </section>
+
+        <section id="sapmalar">
+          <h2><span class="num">7</span>Sapmalar</h2>
+          <p>Bazı ellerde doğru hamle sayıma göre değişir. Aşağıdaki tablo Hi-Lo için en çok değer kazandıran sapmaları gösterir. "İndeks" sütunundaki gerçek sayıma ulaştığında ya da onu geçtiğinde tablodaki hamleyi yap.</p>
+          <p>Önce ilk üç satırı öğren: sigorta, 16'ya karşı 10 ve 15'e karşı 10. Kazancın büyük kısmı bunlardan gelir.</p>
+          <div class="table-scroll">
+            <table class="devs">
+              <thead><tr><th scope="col">Elin</th><th scope="col">Krupiye</th><th scope="col">İndeks</th><th scope="col">Hamle</th><th scope="col">İndeks altında</th></tr></thead>
+              <tbody id="dev-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="riskler">
+          <h2><span class="num">8</span>Gerçek masada</h2>
+          <ul>
+            <li><b>Sürekli karıştırıcı makineler ve online masalar sayımı işe yaramaz hale getirir.</b> Kartlar her elden sonra desteye geri döner ya da her el yeni bir deste üretilir.</li>
+            <li><b>Kart saymak hile değildir</b>, ama kumarhaneler özel mekanlardır. Sayan oyuncunun bahsini sınırlayabilir ya da masadan uzaklaştırabilirler. Bulunduğun ülkenin kumar yasalarını kontrol et.</li>
+            <li><b>Varyans büyüktür.</b> %1 avantajla bile yüzlerce el boyunca geride kalabilirsin. Kaybetmeyi göze alamayacağın parayla asla oynama.</li>
+          </ul>
+          <div class="next">
+            <p>Teoriyi tamamladın. Şimdi aynı şeyi gerçek hızda yapma zamanı.</p>
+            <a class="btn btn--chip" href="./antrenman.html">Antrenman masasını aç</a>
+          </div>
+        </section>
+      </article>
+    </div>
+
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/lesson.js"></script>
+  </body>
+</html>
