@@ -13,8 +13,8 @@ export const STATIONS = [
     num: 2,
     title: 'Blackjack kuralları',
     desc: '21\'in mantığı ve masadaki hamlelerin.',
-    learn: ['Kart değerleri ve yumuşak eller', 'Kart çek, dur, double, split', 'Krupiyenin sabit kuralı', 'Kendi oynadığın 3 el'],
-    mins: 8,
+    learn: ['Kart değerleri ve yumuşak eller', 'Patlama ihtimali ve kim kazandı', 'Kart çek, dur, double, split, sigorta', 'Krupiyenin sabit kuralı', 'Kendi oynadığın 4 el'],
+    mins: 12,
   },
   {
     id: 'sayim',
@@ -29,8 +29,8 @@ export const STATIONS = [
     num: 4,
     title: 'Temel strateji',
     desc: 'Her eli matematiğe göre doğru oyna.',
-    learn: ['Krupiyenin zayıf ve güçlü kartları', 'Beş altın kural', '8 ellik karar alıştırması'],
-    mins: 6,
+    learn: ['Krupiyenin patlama ihtimalleri', 'Yedi altın kural ve nedenleri', 'Her kuraldan sonra uygulama', '10 ellik alıştırma ve hata tekrarı'],
+    mins: 10,
   },
   {
     id: 'poker',

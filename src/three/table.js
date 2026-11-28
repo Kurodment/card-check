@@ -203,8 +203,10 @@ export async function createTable(container, opts = {}) {
   // Krupiyenin kolları, toz, kül tablası, bardak, saat
   const room = addRoom(scene, { dealerZ: -2.75 });
   room.visible = settings.get('room');
+  room.habits = settings.get('habits');
   settings.onChange((k) => {
     if (!k || k === 'room') room.visible = settings.get('room');
+    if (!k || k === 'habits') room.habits = settings.get('habits');
   });
   const rim = new THREE.PointLight(0x7a1a14, 6, 4, 2);
   rim.position.set(0.4, 2.0, -3.6);

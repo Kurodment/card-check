@@ -116,6 +116,7 @@
   line-height: 1.2;
   color: #ece2c9;
   min-height: 2.4em;
+  white-space: pre-line;
 }
 .dialog__text b { color: var(--sodium); font-weight: 400; }
 .dialog__note { margin: 0.5rem 0 0; font-family: var(--pixel); font-size: 1.4rem; line-height: 1.2; color: var(--minus); max-width: none; }

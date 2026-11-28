@@ -18,6 +18,7 @@ const GROUPS = [
       { key: 'flicker', type: 'toggle', label: 'Lamba titremesi', hint: 'Lambanın ara sıra titremesi ve neon tabelanın yanıp sönmesi. Işığa duyarlıysan kapat.' },
       { key: 'animSpeed', type: 'select', label: 'Kart animasyon hızı', options: [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']] },
       { key: 'room', type: 'toggle', label: 'Oda ayrıntıları', hint: 'Krupiyenin elleri, lamba ışığındaki toz, kül tablası, bardak ve duvar saati. Yavaş bir cihazda kapatmak akıcılığı artırır.' },
+      { key: 'habits', type: 'toggle', label: 'Krupiyenin molaları', hint: 'Krupiye boş kaldığında arada bir sigarasından bir nefes çeker ya da birasından bir yudum alır. Oda ayrıntıları açıkken görünür.' },
       { key: 'cinematic', type: 'toggle', label: 'Kamera vurguları', hint: 'Blackjack ya da büyük bir kazanç gibi önemli anlarda kamera hafifçe yaklaşır.' },
     ],
   },

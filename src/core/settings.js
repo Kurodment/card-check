@@ -33,6 +33,7 @@ export const DEFAULTS = {
   penetration: 75,
   startBank: 1000,
   room: true,
+  habits: true,
   cinematic: true,
   voiceRoom: true,
   pokerBots: 4,

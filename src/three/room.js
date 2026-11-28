@@ -1,7 +1,9 @@
-// Odanın ayrıntıları: krupiyenin elleri, lamba ışığındaki toz, kül tablası, bardak ve duvar saati.
+// Odanın ayrıntıları: krupiyenin elleri, lamba ışığındaki toz, kül tablası, bira bardağı ve duvar saati.
+// Krupiye boş kaldığında arada bir sigarasından bir nefes çeker ya da birasından bir yudum alır.
 // Hepsi özgün, basit geometriden; Ayarlar'daki "Oda ayrıntıları" ile kapatılabilir.
 import * as THREE from 'three';
 import { labelTexture, PIXEL_FONT } from './cardTextures.js';
+import { sfx } from '../core/sfx.js';
 
 const DARK = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.9 });
 const SLEEVE = new THREE.MeshStandardMaterial({ color: 0x15110f, roughness: 0.85 });
@@ -31,6 +33,7 @@ function makeArm() {
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Silindiri a'dan b'ye uzat */
 function span(mesh, a, b) {
   tmpA.subVectors(b, a);
@@ -39,6 +42,8 @@ function span(mesh, a, b) {
   mesh.scale.set(1, len, 1);
   mesh.quaternion.setFromUnitVectors(UP, tmpA.normalize());
 }
+const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function addRoom(scene, { dealerZ = -2.75 } = {}) {
   const root = new THREE.Group();
@@ -75,7 +80,9 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
   }
 
   let busy = Promise.resolve();
-  /** Kart dağıtırken sağ el kartın yönüne uzanır ve geri döner */
+  let lastReach = 0;
+  let habit = null; // şu an sürmekte olan sigara ya da bira hareketi
+  /** Kart dağıtırken bir el kartın yönüne uzanır ve geri döner */
   function reach(to, duration, tween) {
     if (!root.visible) return;
     const t = new THREE.Vector3(
@@ -83,7 +90,10 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
       0.09,
       THREE.MathUtils.clamp(-1.62 + (to.z + 1.62) * 0.35, -1.62, -0.95),
     );
-    const hand = Math.abs(t.x) > 0.35 && Math.sign(t.x) < 0 ? left : right;
+    let hand = Math.abs(t.x) > 0.35 && Math.sign(t.x) < 0 ? left : right;
+    // Eli sigarayla ya da bardakla meşgulse kartı öbür eliyle dağıtır
+    if (habit && habit.arm === hand) hand = hand === left ? right : left;
+    lastReach = performance.now();
     const from = hand.pos.clone();
     busy = busy.then(() => tween(duration * 0.35, (p) => hand.pos.lerpVectors(from, t, p)))
       .then(() => tween(duration * 0.5, (p) => hand.pos.lerpVectors(t, hand.rest, p)));
@@ -108,7 +118,7 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
   const dustPts = new THREE.Points(dustGeo, dustMat);
   root.add(dustPts);
 
-  // --- Kül tablası ve sigara dumanı ----------------------------------------------
+  // --- Kül tablası, sigara ve dumanı ----------------------------------------------
   const ash = new THREE.Group();
   const bowl = new THREE.Mesh(
     new THREE.CylinderGeometry(0.2, 0.16, 0.07, 20, 1, true),
@@ -118,38 +128,213 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
   const ashBottom = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1 }));
   ashBottom.rotation.x = -Math.PI / 2;
   ashBottom.position.y = 0.01;
-  const cig = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 }));
-  cig.rotation.z = Math.PI / 2 - 0.15;
-  cig.position.set(0.12, 0.075, 0);
-  const ember = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6a2a, toneMapped: false }));
-  ember.position.set(0.23, 0.09, 0);
-  ash.add(bowl, ashBottom, cig, ember);
-  ash.position.set(-2.9, 0, -1.45);
+  ash.add(bowl, ashBottom);
+  ash.position.set(-1.95, 0, -1.6);
   root.add(ash);
+
+  // Sigara: filtre ucu grubun merkezinde, köz +x ucunda
+  const cigG = new THREE.Group();
+  const cig = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 }));
+  cig.rotation.z = Math.PI / 2;
+  cig.position.x = 0.11;
+  const filter = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0xb8733a, roughness: 0.9 }));
+  filter.rotation.z = Math.PI / 2;
+  filter.position.x = 0.025;
+  const ember = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6a2a, toneMapped: false }));
+  ember.position.x = 0.225;
+  cigG.add(cig, filter, ember);
+  root.add(cigG);
+  const cigRest = () => {
+    cigG.position.set(ash.position.x - 0.02, 0.075, ash.position.z);
+    cigG.rotation.set(0, 0, 0.15);
+  };
+  cigRest();
+
   const SMOKE = 18;
   const smoke = new Float32Array(SMOKE * 3);
+  const smokeFrom = new Float32Array(SMOKE * 3);
   const smokeAge = new Float32Array(SMOKE).map(() => Math.random());
   const smokeGeo = new THREE.BufferGeometry();
   smokeGeo.setAttribute('position', new THREE.BufferAttribute(smoke, 3));
   const smokePts = new THREE.Points(smokeGeo, new THREE.PointsMaterial({ color: 0x6f6a64, size: 0.04, transparent: true, opacity: 0.09, depthWrite: false }));
+  smokePts.frustumCulled = false;
   root.add(smokePts);
-  const emberWorld = new THREE.Vector3(-2.9 + 0.23, 0.09, -1.45);
+  const emberWorld = new THREE.Vector3();
+  const findEmber = () => {
+    cigG.updateMatrixWorld(true);
+    ember.getWorldPosition(emberWorld);
+  };
+  const birth = (i) => {
+    smokeFrom[i * 3] = emberWorld.x;
+    smokeFrom[i * 3 + 1] = emberWorld.y;
+    smokeFrom[i * 3 + 2] = emberWorld.z;
+  };
+  findEmber();
+  for (let i = 0; i < SMOKE; i++) birth(i);
 
-  // --- Bardak ---------------------------------------------------------------------
+  // Ağızdan üflenen duman bulutu
+  const PUFF = 26;
+  const puff = new Float32Array(PUFF * 3);
+  const puffVel = new Float32Array(PUFF * 3);
+  const puffGeo = new THREE.BufferGeometry();
+  puffGeo.setAttribute('position', new THREE.BufferAttribute(puff, 3));
+  const puffMat = new THREE.PointsMaterial({ color: 0x8a847c, size: 0.07, transparent: true, opacity: 0, depthWrite: false });
+  const puffPts = new THREE.Points(puffGeo, puffMat);
+  puffPts.frustumCulled = false;
+  root.add(puffPts);
+  let puffT = 1;
+  const MOUTH = V(0, 1.52, dealerZ + 0.35);
+  function exhale() {
+    puffT = 0;
+    for (let i = 0; i < PUFF; i++) {
+      puff[i * 3] = MOUTH.x + (Math.random() - 0.5) * 0.03;
+      puff[i * 3 + 1] = MOUTH.y + (Math.random() - 0.5) * 0.03;
+      puff[i * 3 + 2] = MOUTH.z + 0.02;
+      puffVel[i * 3] = (Math.random() - 0.5) * 0.25;
+      puffVel[i * 3 + 1] = -0.08 + Math.random() * 0.1;
+      puffVel[i * 3 + 2] = 0.45 + Math.random() * 0.35;
+    }
+    sfx.exhale();
+  }
+
+  // --- Bira bardağı ------------------------------------------------------------------
   const glass = new THREE.Group();
-  const cup = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.095, 0.2, 18, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0xcfd8d2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.25, side: THREE.DoubleSide }),
+  const GH = 0.26;
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfd8d2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, GH, 18, 1, true), glassMat);
+  cup.position.y = GH / 2;
+  const glassBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.015, 18), glassMat);
+  glassBase.position.y = 0.0075;
+  const beer = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.078, 0.066, 1, 18),
+    new THREE.MeshStandardMaterial({ color: 0xc98a1a, emissive: 0x3a2204, roughness: 0.25, transparent: true, opacity: 0.88 }),
   );
-  cup.position.y = 0.1;
-  const drink = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.1, 0.09, 0.08, 18),
-    new THREE.MeshStandardMaterial({ color: 0x8a4a12, roughness: 0.2, transparent: true, opacity: 0.85 }),
+  const foam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.082, 0.078, 0.035, 18),
+    new THREE.MeshStandardMaterial({ color: 0xf1ead8, roughness: 0.95 }),
   );
-  drink.position.y = 0.045;
-  glass.add(cup, drink);
-  glass.position.set(2.95, 0, -1.45);
+  glass.add(cup, glassBase, beer, foam);
+  let level = 1; // bardaktaki biranın doluluğu (0–1)
+  function setLevel(v) {
+    level = v;
+    const h = 0.02 + (GH - 0.07) * v;
+    beer.scale.y = h;
+    beer.position.y = 0.015 + h / 2;
+    foam.position.y = 0.015 + h + 0.017;
+    foam.scale.y = 0.4 + v * 0.6;
+  }
+  setLevel(1);
+  const GLASS_AT = V(1.95, 0, -1.6);
+  const glassRest = () => {
+    glass.position.copy(GLASS_AT);
+    glass.rotation.set(0, 0, 0);
+  };
+  glassRest();
   root.add(glass);
+
+  // --- Krupiyenin alışkanlıkları: sigara ve bira ------------------------------------
+  // Her hareket, kolun sırayla gittiği noktalardır: { to, d, start?, during?(p), end? }
+  const HOLD = V(0.05, -0.01, 0); // sigaranın parmaklar arasındaki yeri
+  const LIFT = V(0, -0.13, 0.07); // bardağın elde durduğu yer
+  let cigHeld = false;
+  let glassHeld = false;
+  let tilt = 0;
+  let drag = 0; // nefes çekerken köz parlar
+
+  function smokeHabit() {
+    const grab = V(ash.position.x + 0.08, 0.12, ash.position.z);
+    const mouth = MOUTH.clone().sub(HOLD).add(V(0, 0, 0.06));
+    return {
+      arm: left,
+      steps: [
+        { to: grab, d: 0.8, end: () => { cigHeld = true; } },
+        { to: mouth, d: 0.95 },
+        { to: mouth.clone().add(V(0, 0.005, 0)), d: 1.4, during: (p) => (drag = Math.sin(p * Math.PI)) },
+        { to: V(-0.42, 0.62, -2.02), d: 0.8, start: exhale },
+        { to: V(-0.4, 0.6, -2.0), d: 1.6 },
+        { to: grab, d: 0.85, end: () => { cigHeld = false; cigRest(); } },
+        { to: left.rest, d: 0.7 },
+      ],
+    };
+  }
+
+  function drinkHabit() {
+    if (level < 0.2) setLevel(1); // yeni bira
+    const grab = GLASS_AT.clone().sub(LIFT);
+    const lips = V(0.1, 1.48, MOUTH.z + 0.12);
+    const from = level;
+    return {
+      arm: right,
+      steps: [
+        { to: grab, d: 0.8, end: () => { glassHeld = true; } },
+        { to: lips, d: 1.0, during: (p) => (tilt = p * 0.95) },
+        {
+          to: lips.clone().add(V(0, 0.01, -0.02)),
+          d: 1.3,
+          start: () => sfx.sip(),
+          during: (p) => { tilt = 0.95 + p * 0.35; setLevel(from - p * 0.16); },
+        },
+        { to: grab, d: 0.95, during: (p) => (tilt = 1.3 * (1 - p)), end: () => { glassHeld = false; tilt = 0; glassRest(); sfx.glass(); } },
+        { to: right.rest, d: 0.6 },
+      ],
+    };
+  }
+
+  let nextHabit = 7 + Math.random() * 6;
+  let lastHabit = '';
+  function runHabit(dt, elapsed) {
+    if (!habit) {
+      if (!api.habits || elapsed < nextHabit) return;
+      const calm = performance.now() - lastReach > 5000 && arms.every((a) => a.pos.distanceTo(a.rest) < 0.02);
+      if (!calm || reduced()) {
+        nextHabit = elapsed + 3;
+        return;
+      }
+      // Çoğunlukla sırayla: bir sigara, bir yudum
+      const smokeNext = lastHabit === 'smoke' ? Math.random() < 0.3 : Math.random() < 0.7;
+      lastHabit = smokeNext ? 'smoke' : 'drink';
+      habit = smokeNext ? smokeHabit() : drinkHabit();
+      habit.i = -1;
+    }
+    const h = habit;
+    h.t = (h.t ?? 0) + dt;
+    if (h.i < 0 || h.t >= h.d) {
+      if (h.i >= 0) {
+        const done = h.steps[h.i];
+        h.arm.pos.copy(done.to);
+        done.during?.(1);
+        done.end?.();
+      }
+      h.i++;
+      if (h.i >= h.steps.length) {
+        habit = null;
+        drag = 0;
+        nextHabit = elapsed + 12 + Math.random() * 14;
+        return;
+      }
+      const st = h.steps[h.i];
+      h.from = h.arm.pos.clone();
+      h.t = 0;
+      h.d = st.d;
+      st.start?.();
+    }
+    const st = h.steps[h.i];
+    const p = Math.min(1, h.t / h.d);
+    h.arm.pos.lerpVectors(h.from, st.to, ease(p));
+    st.during?.(p);
+  }
+
+  /** Eldeki sigara ve bardak elin peşinden gider */
+  function carry() {
+    if (cigHeld) {
+      cigG.position.copy(left.pos).add(HOLD);
+      cigG.rotation.set(0, Math.PI, -0.08);
+    }
+    if (glassHeld) {
+      glass.position.copy(right.pos).add(LIFT);
+      glass.rotation.set(-tilt, 0, tilt * 0.25);
+    }
+  }
 
   // --- Duvar saati (gerçek saati gösterir) ------------------------------------------
   const face = labelTexture((ctx, w, h) => {
@@ -180,6 +365,8 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
   let lastClock = -1;
   function update(dt, elapsed) {
     if (!root.visible) return;
+    runHabit(dt, elapsed);
+    carry();
     for (const a of arms) {
       // Nefes alır gibi çok hafif bir hareket
       if (a.pos.distanceTo(a.rest) < 0.001) a.pos.y = a.rest.y + Math.sin(elapsed * 1.3 + a.side) * 0.004;
@@ -193,17 +380,31 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
       if (dust[i * 3 + 1] < 0.15 || dust[i * 3 + 1] > 2.9) place(i, dust[i * 3 + 1] < 0.15 ? 2.8 : 0.3);
     }
     dustGeo.attributes.position.needsUpdate = true;
-    // Duman: korun üstünde yükselip dağılır
+    // Duman: közün üstünde yükselip dağılır; her zerre doğduğu yerden yükselir
+    findEmber();
     for (let i = 0; i < SMOKE; i++) {
       smokeAge[i] += dt * 0.18;
-      if (smokeAge[i] > 1) smokeAge[i] -= 1;
+      if (smokeAge[i] > 1) {
+        smokeAge[i] -= 1;
+        birth(i);
+      }
       const t = smokeAge[i];
-      smoke[i * 3] = emberWorld.x + Math.sin(t * 9 + i) * 0.16 * t;
-      smoke[i * 3 + 1] = emberWorld.y + t * 0.7;
-      smoke[i * 3 + 2] = emberWorld.z + Math.cos(t * 7 + i) * 0.16 * t;
+      smoke[i * 3] = smokeFrom[i * 3] + Math.sin(t * 9 + i) * 0.16 * t;
+      smoke[i * 3 + 1] = smokeFrom[i * 3 + 1] + t * 0.7;
+      smoke[i * 3 + 2] = smokeFrom[i * 3 + 2] + Math.cos(t * 7 + i) * 0.16 * t;
     }
     smokeGeo.attributes.position.needsUpdate = true;
-    ember.material.color.setRGB(1, 0.35 + Math.sin(elapsed * 2.1) * 0.08, 0.15);
+    // Üflenen bulut: ileri doğru yayılır, yavaşlar ve kaybolur
+    if (puffT < 1) {
+      puffT = Math.min(1, puffT + dt / 2.6);
+      const slow = 1 - puffT * 0.8;
+      for (let i = 0; i < PUFF * 3; i++) puff[i] += puffVel[i] * dt * slow;
+      puffGeo.attributes.position.needsUpdate = true;
+      puffMat.opacity = 0.22 * (1 - puffT) * Math.min(1, puffT * 8);
+      puffMat.size = 0.07 + puffT * 0.12;
+    }
+    ember.material.color.setRGB(1, 0.35 + Math.sin(elapsed * 2.1) * 0.08 + drag * 0.35, 0.15 + drag * 0.2);
+    ember.scale.setScalar(1 + drag * 0.5);
     // Saat: dakikada bir güncelle
     const now = new Date();
     const m = now.getHours() * 60 + now.getMinutes();
@@ -215,10 +416,13 @@ export function addRoom(scene, { dealerZ = -2.75 } = {}) {
   }
 
   for (const a of arms) poseArm(a);
-  return {
+  const api = {
     root,
     update,
     reach,
+    /** Krupiye arada bir sigara ve bira içsin mi */
+    habits: true,
     set visible(on) { root.visible = on; },
   };
+  return api;
 }

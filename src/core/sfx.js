@@ -123,6 +123,25 @@ export const sfx = {
     tone({ freq: rnd(2100, 2600), gain: 0.05, attack: 0.001, dur: 0.07, delay });
     burst({ freq: rnd(3000, 4200), q: 6, gain: 0.2, attack: 0.001, dur: 0.03, delay: delay + 0.022 });
   },
+  /** Krupiyenin dumanı üflemesi */
+  exhale() {
+    if (!ready()) return;
+    burst({ type: 'lowpass', freq: 1100, freqTo: 380, q: 0.6, gain: 0.09, attack: 0.25, dur: 1.3, rate: 0.7 });
+    burst({ freq: 2400, freqTo: 1400, q: 0.5, gain: 0.03, attack: 0.3, dur: 1.1 });
+  },
+  /** Biradan yudumlar */
+  sip() {
+    if (!ready()) return;
+    for (const delay of [0.15, 0.62, 1.05]) {
+      burst({ type: 'lowpass', freq: rnd(320, 420), freqTo: 160, q: 4, gain: 0.16, attack: 0.01, dur: 0.12, delay });
+    }
+  },
+  /** Bardağın masaya konması */
+  glass() {
+    if (!ready()) return;
+    burst({ type: 'lowpass', freq: 700, q: 1.2, gain: 0.2, attack: 0.002, dur: 0.07 });
+    tone({ freq: rnd(1900, 2200), gain: 0.025, attack: 0.002, dur: 0.35 });
+  },
   /** Kartların toplanması */
   sweep() {
     if (!ready()) return;
