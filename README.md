@@ -17,6 +17,7 @@ Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü
 | 3 | Kara tahta | Kart sayma: Hi-Lo grupları, akan sayım, bahis, gerçek sayım |
 | 4 | Strateji kâğıdı | Temel strateji: krupiyenin zayıf/güçlü kartları, beş kural, 8 ellik test |
 | 5 | Renkli fişler | Poker temelleri: Texas Hold'em akışı, 10 el sıralaması |
+| 6 | As-beş kupa ve fişler | Poker stratejisi: başlangıç elleri, pozisyon, out ve pot oranı, blöf |
 
 Ayrıca:
 - **Blackjack masası:** 6 desteli ayakkabı ve %75 penetrasyon. Bahis, kart çek/dur/double/böl ve sigorta var. Sayım paneli açılıp kapatılabiliyor. Koç her kararı temel stratejiye (isteğe bağlı olarak Hi-Lo sapmalarına) göre değerlendiriyor ve sayıma göre bahis öneriyor. İstenirse her 5 elde bir sayım sorusu geliyor.

@@ -11,10 +11,11 @@ import blackjack from '../school/modules/blackjack.js';
 import sayim from '../school/modules/sayim.js';
 import strateji from '../school/modules/strateji.js';
 import poker from '../school/modules/poker.js';
+import pokerstrateji from '../school/modules/pokerstrateji.js';
 
 mountLayout();
 
-const MODULES = { deste, blackjack, sayim, strateji, poker };
+const MODULES = { deste, blackjack, sayim, strateji, poker, pokerstrateji };
 const LESSON_VIEW = { pos: [0, 2.6, 3.0], look: [0, 0, 0.15] };
 const $ = (id) => document.getElementById(id);
 

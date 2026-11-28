@@ -119,6 +119,6 @@ export default {
       { label: 'Soldaki (papaz çifti)', correct: true, why: 'Çiftler karşılaşınca büyük çift kazanır. Sağdakinin ası olması fark etmez; önce çiftlere bakılır.' },
       { label: 'Sağdaki (vale çifti ve as)', why: 'Önce çiftlere bakılır: papaz çifti vale çiftinden büyük. Yan kartlara (as) sadece çiftler eşitse bakılır.' },
     ]);
-    await L.say('Pokerin temelini biliyorsun. **Başlangıç elleri, pozisyon ve pot oranları** dersleri yakında bu masaya gelecek.');
+    await L.say('Pokerin temelini biliyorsun. Kazanmak için gereken **başlangıç elleri, pozisyon ve pot oranı** bir sonraki durakta.');
   },
 };

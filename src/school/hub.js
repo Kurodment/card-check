@@ -43,6 +43,14 @@ export const STATIONS = [
     learn: ['Kapalı ve ortak kartlar', 'Bahis turları', 'Yüksek karttan royal floşa 10 el'],
     mins: 6,
   },
+  {
+    id: 'pokerstrateji',
+    num: 6,
+    title: 'Poker stratejisi',
+    desc: 'Hangi eli oynarsın, ne zaman ödersin, ne zaman blöf yaparsın.',
+    learn: ['Başlangıç elleri', 'Pozisyon ve düğme', 'Out ve pot oranı hesabı', 'Blöfün doğru zamanı'],
+    mins: 8,
+  },
   { id: 'masa', title: 'Sayarak oyna', desc: 'Gerçek bir blackjack masası: 6 deste, bahis, koç ve sayım paneli. Derslerde öğrendiğini burada uygula.', href: './blackjack.html' },
   { id: 'antrenman', title: 'Antrenman masası', desc: 'Sayım hızını ölç: deste sayımı, gerçek sayım, hızlı kart.', href: './antrenman.html' },
   { id: 'kitap', title: 'El kitabı', desc: 'Hi-Lo\'nun yazılı hali: strateji tablosu, sapmalar, bahis aralığı.', href: './hi-lo.html' },
@@ -136,8 +144,12 @@ const BUILDERS = {
     g.add(sheet);
   },
   poker(T, g) {
-    ['black', 'green', 'blue'].forEach((c, k) => g.add(makeChipStack(c, 2 + k * 2, [(k - 1) * 0.37, 0.35])));
+    ['black', 'green', 'blue'].forEach((c, k) => g.add(makeChipStack(c, 2 + k * 2, [(k - 1) * 0.28, 0.4])));
     g.add(card(T, '7♠', false, [-0.17, 0.004, -0.3], 0.18), card(T, '7♥', false, [0.17, 0.006, -0.28], -0.12));
+  },
+  pokerstrateji(T, g) {
+    g.add(card(T, 'A♥', true, [-0.16, 0.004, -0.05], 0.15), card(T, '5♥', true, [0.16, 0.006, -0.02], -0.1));
+    g.add(makeChipStack('black', 5, [-0.15, 0.42]), makeChipStack('red', 2, [0.15, 0.45]));
   },
   antrenman(T, g) {
     const { THREE } = T;
@@ -216,14 +228,17 @@ export function layoutStations(stations, aspect) {
   const lessons = stations.filter((s) => s.num);
   const links = stations.filter((s) => !s.num);
   if (wide) {
-    lessons.forEach((s, i) => s.group.position.set((i - 2) * 1.18, 0, -0.25));
-    links[0].group.position.set(0, 0, 0.8);
-    links[1].group.position.set(-1.9, 0, 0.85);
-    links[2].group.position.set(1.9, 0, 0.8);
+    lessons.forEach((s, i) => {
+      const k = i - (lessons.length - 1) / 2;
+      s.group.position.set(k * 1.2, 0, -0.25 + Math.abs(k) * 0.12);
+    });
+    links[0].group.position.set(0, 0, 0.85);
+    links[1].group.position.set(-1.75, 0, 1.1);
+    links[2].group.position.set(1.75, 0, 1.05);
   } else {
     lessons.forEach((s, i) => {
       const row = i < 3 ? 0 : 1;
-      const n = row ? 2 : 3;
+      const n = row ? lessons.length - 3 : 3;
       const k = row ? i - 3 : i;
       s.group.position.set((k - (n - 1) / 2) * 1.15, 0, -0.8 + row * 1.05);
     });

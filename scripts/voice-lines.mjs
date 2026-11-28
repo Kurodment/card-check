@@ -12,6 +12,7 @@ import blackjack from '../src/school/modules/blackjack.js';
 import sayim from '../src/school/modules/sayim.js';
 import strateji from '../src/school/modules/strateji.js';
 import poker from '../src/school/modules/poker.js';
+import pokerstrateji from '../src/school/modules/pokerstrateji.js';
 
 const RUNS = 25;
 const MIN_SEEN = 3;
@@ -59,7 +60,7 @@ const addRun = (texts) => {
   for (const s of seen) counts.set(s, (counts.get(s) ?? 0) + 1);
 };
 
-for (const mod of [deste, blackjack, sayim, strateji, poker]) {
+for (const mod of [deste, blackjack, sayim, strateji, poker, pokerstrateji]) {
   for (let i = 0; i < RUNS; i++) {
     const texts = [];
     const { T, L } = mock(texts);
