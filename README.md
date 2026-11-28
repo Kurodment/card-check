@@ -1,5 +1,9 @@
 # Card Check
 
+[![Siteyi aç](https://img.shields.io/badge/%E2%96%B6%20Siteyi%20a%C3%A7-kurodment.github.io%2Fcard--check-8e1c1c?style=for-the-badge)](https://kurodment.github.io/card-check/)
+
+**Canlı site:** https://kurodment.github.io/card-check/
+
 Kart saymayı ve blackjack/poker stratejilerini 3D bir masada öğreten açık kaynak site. Three.js + Vite ile yazıldı, sunucu gerektirmez.
 
 ## Şu an neler var
