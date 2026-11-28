@@ -9,12 +9,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "voice": "node scripts/voice-generate.mjs",
-    "voice:check": "node scripts/voice-generate.mjs --dry"
+    "voice:check": "node scripts/voice-generate.mjs --dry",
+    "test": "vitest run"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

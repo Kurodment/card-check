@@ -79,7 +79,7 @@ export default {
 
     // 2. Pozisyon
     await L.say('**İkinci araç: pozisyon**, yani masadaki yerin. Pokerde herkes sırayla konuşur ve **en son konuşan** büyük avantaja sahiptir.');
-    const seats = ['KÜÇÜK KÖR', 'BÜYÜK KÖR', 'ERKEN', 'ORTA', 'GEÇ', 'DÜĞME'];
+    const seats = ['KÜÇÜK<br>KÖR', 'BÜYÜK<br>KÖR', 'ERKEN', 'ORTA', 'GEÇ', 'DÜĞME'];
     const sx = (i) => -1.9 + i * 0.76;
     const backs = cards('2♠ 2♠ 2♠ 2♠ 2♠ 2♠');
     for (let i = 0; i < 6; i++) {

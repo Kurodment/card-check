@@ -6,6 +6,14 @@ export const CARD_H = 0.88;
 
 const W = 512;
 const H = Math.round((W * CARD_H) / CARD_W);
+// Küçük ekranlarda (telefon) kart dokuları daha düşük çözünürlükte: 52 kart için bellek ~%44 azalır.
+// Çizim kodu her zaman 512 birimlik koordinatlarla çalışır; tuval ölçeklenir.
+const CARD_K = typeof window !== 'undefined' && Math.min(window.screen?.width ?? 1e4, window.screen?.height ?? 1e4) < 700 ? 0.75 : 1;
+function cardCanvas() {
+  const c = canvas(Math.round(W * CARD_K), Math.round(H * CARD_K));
+  c.getContext('2d').scale(CARD_K, CARD_K);
+  return c;
+}
 const RED = '#c8102e';
 const INK = '#111111';
 const STOCK = '#fbfaf6';
@@ -50,7 +58,7 @@ function base(ctx) {
   ctx.fill();
   ctx.save();
   ctx.clip();
-  const img = ctx.getImageData(0, 0, W, H);
+  const img = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
   for (let i = 0; i < img.data.length; i += 4) {
     if (!img.data[i + 3]) continue;
     const n = (Math.random() - 0.5) * 6;
@@ -442,7 +450,7 @@ function aceOfSpades(ctx) {
 export function frontTexture(card) {
   const key = card.rank + card.suit;
   if (cache.has(key)) return cache.get(key);
-  const c = canvas();
+  const c = cardCanvas();
   const ctx = c.getContext('2d');
   base(ctx);
   const color = isRed(card.suit) ? RED : INK;
@@ -478,7 +486,7 @@ export function frontTexture(card) {
 /** Kumarhane arka yüzü: beyaz kenar, ince süslü kırmızı desen, ortada madalyon */
 export function backTexture() {
   if (cache.has('back')) return cache.get('back');
-  const c = canvas();
+  const c = cardCanvas();
   const ctx = c.getContext('2d');
   base(ctx);
   const m = 24;

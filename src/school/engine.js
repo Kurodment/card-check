@@ -314,7 +314,7 @@ export class Lesson {
     this.dom.note.hidden = true;
     this.T.pickCards = true;
     const mesh = await this._guard((resolve, onCleanup) => {
-      this.T.onPick = (obj, card) => {
+      const handle = (obj, card) => {
         if (!card) return;
         if (test(card)) {
           sfx.good();
@@ -329,11 +329,24 @@ export class Lesson {
           voice.say(this.dom.note.textContent);
         }
       };
+      this.T.onPick = handle;
+      // Klavye ve küçük ekran için: masadaki açık kartlar düğme olarak da seçilebilir
+      const open = [...this.T.cards]
+        .filter((m) => Math.abs(m.userData.pivot?.rotation.y ?? 0) < 0.1)
+        .sort((x, y) => x.position.z - y.position.z || x.position.x - y.position.x);
+      const label = ({ rank, suit }) => `<span class="${suit === '♥' || suit === '♦' ? 'is-red' : ''}">${rank}${suit}</span>`;
+      const buttons = this._buttons(open.map((m) => label(m.userData.card)));
+      buttons.forEach((b, i) => {
+        b.classList.add('choice--card');
+        b.addEventListener('click', () => handle(open[i], open[i].userData.card));
+      });
       onCleanup(() => {
         this.T.onPick = null;
         this.T.pickCards = false;
+        this.dom.choices.innerHTML = '';
       });
     });
+    this.dom.choices.innerHTML = '';
     this.check();
     this.T.highlight(mesh, true);
     return mesh;

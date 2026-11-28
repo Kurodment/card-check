@@ -203,3 +203,8 @@ input[type='range'] { accent-color: var(--blood-hi); width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Dar ekranda uzun düğme metinleri alt satıra geçsin, sayfa yana taşmasın */
+@media (max-width: 640px) {
+  .btn { white-space: normal; max-width: 100%; height: auto; text-align: center; }
+}

@@ -6,16 +6,18 @@ import { settings } from '../core/settings.js';
 import { voice, voiceSupported } from '../core/voice.js';
 import { Lesson, Abort } from '../school/engine.js';
 import { buildStations, layoutStations, progress, STATIONS } from '../school/hub.js';
-import deste from '../school/modules/deste.js';
-import blackjack from '../school/modules/blackjack.js';
-import sayim from '../school/modules/sayim.js';
-import strateji from '../school/modules/strateji.js';
-import poker from '../school/modules/poker.js';
-import pokerstrateji from '../school/modules/pokerstrateji.js';
 
 mountLayout();
 
-const MODULES = { deste, blackjack, sayim, strateji, poker, pokerstrateji };
+// Ders modülleri sadece açılınca yüklenir
+const MODULES = {
+  deste: () => import('../school/modules/deste.js'),
+  blackjack: () => import('../school/modules/blackjack.js'),
+  sayim: () => import('../school/modules/sayim.js'),
+  strateji: () => import('../school/modules/strateji.js'),
+  poker: () => import('../school/modules/poker.js'),
+  pokerstrateji: () => import('../school/modules/pokerstrateji.js'),
+};
 const LESSON_VIEW = { pos: [0, 2.6, 3.0], look: [0, 0, 0.15] };
 const $ = (id) => document.getElementById(id);
 
@@ -30,7 +32,7 @@ const dom = {
 
 const T = await createTable($('stage'), { camera: [0, 3.4, 7.8], target: [0, 0.3, 0] });
 const stations = buildStations(T);
-if (import.meta.env.DEV) window.__cc = { T, start: (id) => startLesson(stations.find((x) => x.id === id)), get mode() { return mode; } };
+if (import.meta.env.DEV) window.__cc = { T, start: (id, step = 0) => startLesson(stations.find((x) => x.id === id), step), get mode() { return mode; } };
 let hubView = layoutStations(stations, 16 / 9);
 let mode = 'intro'; // intro | hub | lesson
 let lesson = null;
@@ -41,11 +43,28 @@ function stopTalk() {
 }
 
 T.onResize = (w, h) => {
+  const wasWide = hubView.wide;
   hubView = layoutStations(stations, w / h);
-  if (mode === 'hub') T.moveCamera(hubView, 0.01);
+  if (mode === 'hub') {
+    T.moveCamera(hubView, 0.01);
+    if (wasWide !== hubView.wide) {
+      hideStationTags();
+      drawTags();
+    }
+  }
   if (mode === 'lesson') T.moveCamera(narrowLesson(w / h), 0.01);
 };
-const narrowLesson = (aspect) => (aspect < 1.05 ? { pos: [0, 4.6, 3.5], look: [0, 0, 0.15] } : LESSON_VIEW);
+// Ders kamerası: masanın kullanılan genişliği (x ±2.45) her ekran oranında sığsın.
+// Dar ekranda kamera geri çekilir ve biraz daha yukarıdan bakar.
+function narrowLesson(aspect) {
+  if (aspect >= 1.05) return LESSON_VIEW;
+  const halfW = 2.45;
+  const tanV = Math.tan(((42 / 2) * Math.PI) / 180);
+  const dist = Math.max(4.4, halfW / (tanV * aspect));
+  const dir = [0, 0.82, 0.57]; // yukarıdan, hafif önden
+  const look = [0, 0, 0.35]; // içerik ekranın üst kısmına, diyalog kutusunun üstüne gelsin
+  return { pos: [0, look[1] + dir[1] * dist, look[2] + dir[2] * dist], look };
+}
 
 // --- Etiketler -----------------------------------------------------------
 const stationTags = new Map();
@@ -152,7 +171,7 @@ async function setStationsVisible(on) {
       T.wait(on ? i * 0.04 : 0).then(() => {
         if (on) s.group.visible = true;
         const a = s.group.scale.x;
-        const b = on ? 1 : 0.001;
+        const b = on ? s.baseScale ?? 1 : 0.001;
         return T.tween(0.3, (p) => s.group.scale.setScalar(a + (b - a) * p)).then(() => {
           if (!on) s.group.visible = false;
         });
@@ -177,7 +196,8 @@ async function startLesson(s, resumeStep = 0) {
   if (resumeStep) lesson.resume(resumeStep);
   let finished = false;
   try {
-    await MODULES[s.id].run(lesson, T);
+    const mod = (await MODULES[s.id]()).default;
+    await mod.run(lesson, T);
     finished = true;
   } catch (e) {
     if (!(e instanceof Abort)) console.error(e);

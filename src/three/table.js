@@ -519,6 +519,12 @@ export async function createTable(container, opts = {}) {
       }
     }
     spot.position.set(lamp.position.x, lamp.position.y - 0.15, lamp.position.z);
+    // Kamera lambanın üstüne çıkarsa (dar ekranda dersler) gövde görüşü kapatmasın; ışık yanmaya devam eder
+    lamp.visible = camera.position.y < lamp.position.y - 0.1;
+    // Sis masadan itibaren başlasın: kamera uzaklaşınca (dar ekran) masa siste kaybolmasın
+    const camDist = camera.position.distanceTo(lookAt);
+    scene.fog.near = Math.max(5, camDist + 0.6);
+    scene.fog.far = scene.fog.near + 8;
 
     if (!visible) return;
     updateTags();

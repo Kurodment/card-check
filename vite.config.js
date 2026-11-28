@@ -16,6 +16,10 @@ export default defineConfig({
         blackjack: r('./blackjack.html'),
         ayarlar: r('./ayarlar.html'),
       },
+      output: {
+        // Three.js ayrý bir dosyada: sayfalar arasýnda önbellekten gelir
+        manualChunks: (id) => (id.includes('node_modules/three') ? 'three' : undefined),
+      },
     },
   },
 });

@@ -12,7 +12,7 @@
 .toc a:hover, .toc a.is-active { color: var(--bone); }
 .toc li:has(a.is-active) { border-left-color: var(--sodium); }
 @media (max-width: 900px) {
-  .lesson { grid-template-columns: 1fr; gap: 1.5rem; padding-top: 2rem; }
+  .lesson { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-top: 2rem; }
   .toc { position: static; }
   .toc ol { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
   .toc li { border-left: 0; }

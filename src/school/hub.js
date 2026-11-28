@@ -225,11 +225,11 @@ export function buildStations(T) {
     // Etiket nesnenin arka-üst kenarına otursun ki nesneyi örtmesin
     const box = new THREE.Box3().setFromObject(g);
     // Arka sıradakilerin etiketi arkasında (üstte), ön sıradakilerin önünde (altta) dursun
-    const tagOffset = s.num ? [0, box.max.y + 0.06, box.min.z - 0.06] : [0, 0.02, box.max.z + 0.12];
-    const tagAlign = s.num ? 'bottom' : 'center';
+    const back = { offset: [0, box.max.y + 0.06, box.min.z - 0.06], align: 'bottom' };
+    const front = { offset: [0, 0.02, box.max.z + 0.12], align: 'center' };
     T.scene.add(g);
     T.pickable(g, s);
-    return { ...s, group: g, tagOffset, tagAlign };
+    return { ...s, group: g, back, front, tagOffset: (s.num ? back : front).offset, tagAlign: (s.num ? back : front).align };
   });
 }
 
@@ -238,6 +238,16 @@ export function layoutStations(stations, aspect) {
   const wide = aspect >= 1.05;
   const lessons = stations.filter((s) => s.num);
   const links = stations.filter((s) => !s.num);
+  // Etiket yeri: genişte dersler arkada (üstte), dar ekranda hepsi nesnenin önünde
+  // Dar ekranda nesneler küçülür ki 2 sütuna sığsınlar
+  const k = wide ? 1 : 0.72;
+  for (const s of stations) {
+    const t = wide && s.num ? s.back : s.front;
+    s.tagOffset = t.offset.map((v) => v * k);
+    s.tagAlign = t.align;
+    s.baseScale = k;
+    if (s.group.scale.x > 0.01) s.group.scale.setScalar(k);
+  }
   if (wide) {
     lessons.forEach((s, i) => {
       const k = i - (lessons.length - 1) / 2;
@@ -247,15 +257,15 @@ export function layoutStations(stations, aspect) {
     links[1].group.position.set(-1.75, 0, 1.1);
     links[2].group.position.set(1.75, 0, 1.05);
   } else {
+    // Dar ekran (telefon): dersler 2 sütun × 3 satır, ekler en altta
     lessons.forEach((s, i) => {
-      const row = i < 3 ? 0 : 1;
-      const n = row ? lessons.length - 3 : 3;
-      const k = row ? i - 3 : i;
-      s.group.position.set((k - (n - 1) / 2) * 1.15, 0, -0.8 + row * 1.05);
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      s.group.position.set((col - 0.5) * 1.05, 0, -1.3 + row * 0.9);
     });
-    links.forEach((s, i) => s.group.position.set((i - 1) * 1.05, 0, 1.25));
+    links.forEach((s, i) => s.group.position.set((i - 1) * 0.72, 0, 1.25 + (i === 0 ? 0.12 : 0)));
   }
   return wide
-    ? { pos: [0, 3.4, 3.95], look: [0, 0, 0.15] }
-    : { pos: [0, 5.2, 3.6], look: [0, 0, 0.2] };
+    ? { wide, pos: [0, 3.4, 3.95], look: [0, 0, 0.15] }
+    : { wide, pos: [0, 5.4, 4.6], look: [0, 0, 0.05] };
 }

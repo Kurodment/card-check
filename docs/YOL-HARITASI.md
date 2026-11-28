@@ -1,0 +1,105 @@
+# Card Check: yol haritası
+
+Bu belge, sitenin kendi tarzında (karanlık kulüp odası, pikselli 3D, sesli krupiye) en iyi haline gelmesi için yapılacakları sıralar. Her aşamanın sonunda **bitti sayılma ölçütü** var. Aşamalar sırayla yapılır; bir aşama bitmeden sonrakine geçilmez.
+
+## Şu anki durum
+
+- 6 ders durağı: Kartları tanı, Blackjack kuralları, Kart sayma, Temel strateji, Poker temelleri, Poker stratejisi.
+- Blackjack masası (6 deste, sayım paneli, koç, sapmalar, bahis önerisi), antrenman masası, El kitabı, Ayarlar.
+- Sesli anlatım (ElevenLabs, ses: Adilcan) ve tarayıcı sesi yedeği, Web Audio ile ses efektleri ve ortam sesi.
+- Derslerde kaldığın yerden devam etme, ders ilerlemesi (✓).
+- **Aşama 1 bitti (28 Kasım):** 390×844 ve 768×1024'te bütün sayfalar yana taşmadan çalışıyor; masa dar ekranda 2 sütun, ders kamerası ekran oranına göre geri çekiliyor (sis ve lamba buna göre ayarlı). İlk yükleme 209 kB (gzip), Three.js ayrı dosyada, dersler açılınca yükleniyor. Telefonda kart dokuları %75 çözünürlükte. Kart seçtiren sorular klavyeyle/düğmeyle de cevaplanabiliyor. Vitest ile 28 test; GitHub Actions yayından önce testleri çalıştırıyor.
+- Eksikler: 4 grubun yeni sesle kaydı (kredi bekliyor), poker için oynanabilir masa yok.
+
+## Değişmez kurallar
+
+1. Arayüz ve bütün metinler Türkçe. Hiç kart tutmamış birinin anlayacağı dil.
+2. Tarz: Buckshot Roulette havası ama **tamamen özgün**. O oyundan karakter, model, ses ya da görsel kopyalanmaz. Gerçek markaların (Bicycle vb.) logosu ve tescilli desenleri kullanılmaz.
+3. Yeni ders metni eklenince `npm run voice:check`, kredi varsa `npm run voice`. Bir ders yarı yeni, yarı eski sesle bırakılmaz (betik bunu zaten engelliyor).
+4. `.env.local` (API anahtarı) asla commit edilmez.
+5. Testler hafif tutulur: build + bir JS kontrolü + az sayıda küçük ekran görüntüsü.
+6. GitHub'a her aşamanın sonunda (ya da birkaç geliştirmede bir) push edilir. Hesap: Kurodment.
+
+---
+
+## Aşama 1: Sağlam zemin
+
+Amaç: yeni şey eklemeden önce var olanın her cihazda düzgün ve hızlı çalışması.
+
+- [x] **Telefon ve tablet:** 390×844 ve 768×1024 boyutlarında bütün sayfaları gez. Masa yerleşimi, etiketler, diyalog kutusu, blackjack düğmeleri, ayarlar formu üst üste binmemeli. Dokunmatikte kart seçme (`L.pick`) çalışmalı.
+- [x] **Paket boyutu:** `table` paketi 766 kB. Three.js'i ayrı bir parçaya böl, ders modüllerini sadece açılınca yükle (dinamik `import()`), kart dokularını ilk kullanımda üret. Hedef: ilk yükleme 300 kB altı (gzip).
+- [x] **Bellek:** 52 kart dokusu 512 px. Telefonda dokuları 384 px'e düşür (`devicePixelRatio` ve ekran genişliğine göre).
+- [x] **Erişilebilirlik:** bütün düğmelere klavyeyle ulaşılabilmeli, odak görünmeli, `prefers-reduced-motion` saygı görmeli (zaten kısmen var; denetle).
+- [x] **Otomatik test:** Vitest ekle. `handTotal`, `bestAction`, `deviation`, `betUnits`, Hi-Lo değerleri ve ders motorunun ileri sarma (resume) mantığı için birim testleri. GitHub Actions deploy'dan önce testleri çalıştırsın.
+
+**Bitti sayılma:** iki mobil boyutta ekran görüntüsünde çakışma yok, `npm test` yeşil, ilk yükleme hedefin altında, konsolda hata yok.
+
+## Aşama 2: Botlara karşı poker masası
+
+Amaç: poker derslerinde öğrenileni oynayarak pekiştirmek, tıpkı blackjack masası gibi.
+
+- [ ] Yeni sayfa `poker.html`: Texas Hold'em, oyuncu + 3–5 bot, körler, düğme her elde kayar.
+- [ ] **El değerlendirici** (`src/core/poker.js`): 7 karttan en iyi 5 kart, eşitlikte yan kartlar. Kapsamlı birim testleri.
+- [ ] **Botlar:** üç kişilik tipi: sıkı (az el, çok artırır), gevşek (her ele girer), dengeli. Kararlar başlangıç eli grubu + pozisyon + pot oranı + biraz rastgelelikle. Botlar hile yapmaz (kartlarını bilmez).
+- [ ] **Koç:** Poker stratejisi dersindeki kurallarla her kararda ipucu verir: "Bu el erken yerde çekilir", "Out sayın 9, şansın %18, ödemen %14 istiyor: öde".
+- [ ] **Panel:** pot, ödenecek miktar, gereken şans yüzdesi, out sayısı (isteğe bağlı açılır).
+- [ ] Fişler 3D masada, kartlar aynı kumarhane kartları, sesler mevcut `sfx` ile.
+- [ ] Masadaki hub'a "Pokerde oyna" eşyası (blackjack'teki ayakkabı gibi bir nesne) ve gezinme menüsüne bağlantı.
+- [ ] Ayarlar'a poker bölümü: bot sayısı, başlangıç parası, koç açık/kapalı.
+
+**Bitti sayılma:** 50 el boyunca otomatik oynatmada hata yok, para toplamı her elde korunuyor, el değerlendirici testleri yeşil, koç ipuçları dersle tutarlı.
+
+## Aşama 3: Daha derin dersler
+
+Amaç: "kartları tanı"dan "kumarhanede sayabilen oyuncuya" giden yolu tamamlamak.
+
+Yeni duraklar (her biri mevcut ders motoruyla, 3D masada, soru-cevaplı):
+
+1. **Sapmalar:** Illustrious 18'in en önemli 6–8 tanesi (sigorta, 16'ya karşı 10, 15'e karşı 10, 10'larla bölme, 12'ye karşı 3/2...). Masada gerçek sayımla örnek, sonra alıştırma.
+2. **Kasa yönetimi ve risk:** bahis aralığı, kasa büyüklüğü, iflas riski, neden kısa vadede kaybedilebileceği. Basit grafik (3D masada fiş yığınlarıyla).
+3. **Kumarhanede sayma pratiği:** göze batmamak, masaya ne zaman girip çıkılır (wonging), dikkat dağınıklığında sayımı tutmak. Yasal uyarı: sayma yasaldır ama kumarhane oyuncuyu masadan kaldırabilir.
+4. **Poker: el okuma ve olasılık tablosu:** rakibin el aralığını daraltma, yaygın out sayıları (floş 9, açık uçlu kent 8, gutshot 4), 2 ve 4 kuralının tablosu.
+
+Her ders için seslendirme (kredi kuralına uyarak) ve hub'da yeni eşya.
+
+**Bitti sayılma:** 4 yeni ders otomatik koşuda hatasız biter, ses kayıtları (kredi varsa) tamam, hub'da yerleşim çakışmasız.
+
+## Aşama 4: Antrenmanı oyunlaştırma
+
+- [ ] **Günlük antrenman:** her gün 5 dakikalık karışık set (sayım hızı, gerçek sayım, sapma kararı, poker oran sorusu). Seri (kaç gün üst üste) sayacı.
+- [ ] **Tekrar sistemi:** yanlış yapılan sorular (ör. "16'ya karşı 10") daha sık sorulur.
+- [ ] **Yeni antrenman modları:** sapma kararı alıştırması, çift kart sayma (iki kart birden), ıskarta tablasından kalan deste tahmini, poker out sayma.
+- [ ] **İstatistik sayfası:** her mod için en iyi süre, doğruluk, gelişim grafiği (Canvas, sitenin pikselli tarzında).
+- [ ] **Rozetler:** "İlk 6 deste hatasız", "100 el temel strateji %95" gibi, masada küçük 3D madalyonlar olarak.
+
+**Bitti sayılma:** veriler localStorage'da, Ayarlar'daki "verileri sıfırla" bunları da siliyor, mobilde de kullanılabilir.
+
+## Aşama 5: Atmosfer ve cila
+
+Amaç: odanın daha canlı, daha "yaşayan" hissettirmesi (özgün tasarımla).
+
+- [ ] **Krupiye:** yüzü görünmeyen, sadece elleri ve kolları görünen özgün bir krupiye. Kart dağıtırken eller hareket eder. Basit geometriden, pikselli tarza uygun.
+- [ ] **Oda:** tavandan sarkan lambanın etrafında duman/toz parçacıkları, masada kül tablası ve bardak gibi küçük eşyalar, duvarda saat. Hepsi ince, dikkat dağıtmayan.
+- [ ] **Kamera:** ders başlangıcında kısa, sinematik bir yaklaşma; önemli anlarda (blackjack, royal floş) küçük bir vurgu.
+- [ ] **Ses:** büyük kazançta fiş yağmuru sesi, el kaybında boğuk vuruş, krupiye sesinin hafif oda yankısı (Web Audio ConvolverNode).
+- [ ] **Giriş ekranı:** ilk açılışta karanlık odaya lambanın yanmasıyla giriş.
+
+**Bitti sayılma:** kare hızı orta seviye bir telefonda 30 fps üstü, efektler Ayarlar'dan kapatılabiliyor.
+
+## Aşama 6: Yayın kalitesi
+
+- [ ] **PWA:** çevrimdışı çalışma (ses dosyaları hariç ya da isteğe bağlı), ana ekrana eklenebilir, uygulama simgesi.
+- [ ] **Paylaşım:** sayfa başlıkları, açıklamaları ve Open Graph görseli (masadan çekilmiş bir görüntü).
+- [ ] **README:** kısa GIF, ekran görüntüleri, nasıl katkı verilir bölümü.
+- [ ] **Son seslendirme:** kalan bütün gruplar yeni sesle, ardından `node scripts/voice-generate.mjs --prune`.
+- [ ] Son bir tam tur: bütün sayfalar, iki mobil boyut, bütün dersler otomatik koşuda.
+
+**Bitti sayılma:** Lighthouse'ta performans, erişilebilirlik ve en iyi uygulamalar 90 üstü; bütün dersler yeni sesle.
+
+---
+
+## Kredi takvimi (ElevenLabs)
+
+- Aylık limit ~38.900 karakter; yenilenme her ayın ~24'ü.
+- **24 Aralık 2026:** Kart sayma, Temel strateji, Poker stratejisi ve oyun masası grupları (~23.000 karakter). Sonra eski kayıtları temizle (`--prune`).
+- Aşama 3'teki yeni dersler ve Aşama 2'deki poker koçu metinleri sonraki aylara bölünür. Kredi yetmeyen ders tarayıcı sesiyle çalışmaya devam eder.
