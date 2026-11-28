@@ -18,6 +18,10 @@ import sayim from '../src/school/modules/sayim.js';
 import strateji from '../src/school/modules/strateji.js';
 import poker from '../src/school/modules/poker.js';
 import pokerstrateji from '../src/school/modules/pokerstrateji.js';
+import sapmalar from '../src/school/modules/sapmalar.js';
+import kasa from '../src/school/modules/kasa.js';
+import kumarhane from '../src/school/modules/kumarhane.js';
+import elokuma from '../src/school/modules/elokuma.js';
 
 const RUNS = 25;
 const MIN_SEEN = 3;
@@ -87,7 +91,7 @@ hub.push('Bütün dersleri bitirdin. Şimdi antrenman masasında hızlan.');
 hub.forEach((t) => addUtt(t, 'hub'));
 
 // Dersler, durak sırasıyla
-for (const mod of [deste, blackjack, sayim, strateji, poker, pokerstrateji]) {
+for (const mod of [deste, blackjack, sayim, strateji, poker, pokerstrateji, sapmalar, kasa, kumarhane, elokuma]) {
   const seen = new Map(); // konuşma kutusu → kaç koşuda görüldü
   const ctx = new Map(); // konuşma kutusu → { prev, next } (ilk görüldüğü koşudan)
   const sentSeen = new Map();
@@ -141,7 +145,7 @@ for (const h of hands) {
 }
 game.forEach((t) => addSentences(t, 'game'));
 
-const GROUPS = ['hub', 'deste', 'blackjack', 'sayim', 'strateji', 'poker', 'pokerstrateji', 'game'];
+const GROUPS = ['hub', 'deste', 'blackjack', 'sayim', 'strateji', 'poker', 'pokerstrateji', 'game', 'sapmalar', 'kasa', 'kumarhane', 'elokuma'];
 const list = [
   ...[...utterances].map(([key, v]) => ({ key, kind: 'utterance', ...v })),
   ...[...sentenceList].map(([key, v]) => ({ key, kind: 'sentence', ...v })),

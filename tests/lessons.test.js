@@ -16,6 +16,10 @@ const MODULES = {
   strateji: (await import('../src/school/modules/strateji.js')).default,
   poker: (await import('../src/school/modules/poker.js')).default,
   pokerstrateji: (await import('../src/school/modules/pokerstrateji.js')).default,
+  sapmalar: (await import('../src/school/modules/sapmalar.js')).default,
+  kasa: (await import('../src/school/modules/kasa.js')).default,
+  kumarhane: (await import('../src/school/modules/kumarhane.js')).default,
+  elokuma: (await import('../src/school/modules/elokuma.js')).default,
 };
 
 function fakeTable() {

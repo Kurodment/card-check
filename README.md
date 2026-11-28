@@ -18,6 +18,10 @@ Site loş, tek lambalı bir kulüp odasında geçer: düşük çözünürlüklü
 | 4 | Strateji kâğıdı | Temel strateji: krupiyenin zayıf/güçlü kartları, beş kural, 8 ellik test |
 | 5 | Renkli fişler | Poker temelleri: Texas Hold'em akışı, 10 el sıralaması |
 | 6 | As-beş kupa ve fişler | Poker stratejisi: başlangıç elleri, pozisyon, out ve pot oranı, blöf |
+| 7 | As ve "+3" tahtası | Sapmalar: sigorta, 16/15 krupiye 10, 10'ları bölmek, 12'ler, double sapmaları, 6 soruluk alıştırma |
+| 8 | Fiş kuleleri | Kasa ve risk: dalgalanma, sayıma göre avantaj, birim seçimi, kaybı kovalamamak |
+| 9 | Iskarta tablası | Masada sayma: yasal durum, çift iptali, tam tur sayımı, arkadan sayma, doğal görünmek |
+| 10 | Kapalı kartlar ve "?" | El okuma ve olasılık: aralık, out tablosu, şüpheli out'lar, ileride kazanılacak para |
 
 Ayrıca:
 - **Poker masası:** Texas Hold'em, 3–5 bota karşı (sıkı, gevşek, dengeli). Yan potlar dahil tam kurallar. Koç her kararda başlangıç elini, yerini, out sayısını ve pot oranını hesaba katar; hesap paneli gereken şansı ve tahmini şansını gösterir.
@@ -36,7 +40,7 @@ Ayrıntılı plan: [docs/YOL-HARITASI.md](docs/YOL-HARITASI.md)
 - [x] Sayımla birlikte tam blackjack masası
 - [x] Poker dersleri ve botlara karşı poker masası
 - [x] Ses efektleri ve sesli anlatım
-- [ ] Sapmalar, kasa yönetimi ve kumarhane pratiği dersleri
+- [x] Sapmalar, kasa yönetimi, kumarhane pratiği ve el okuma dersleri
 - [ ] Günlük antrenman, rozetler, istatistik sayfası
 
 ## Geliştirme

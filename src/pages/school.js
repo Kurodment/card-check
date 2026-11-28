@@ -17,6 +17,10 @@ const MODULES = {
   strateji: () => import('../school/modules/strateji.js'),
   poker: () => import('../school/modules/poker.js'),
   pokerstrateji: () => import('../school/modules/pokerstrateji.js'),
+  sapmalar: () => import('../school/modules/sapmalar.js'),
+  kasa: () => import('../school/modules/kasa.js'),
+  kumarhane: () => import('../school/modules/kumarhane.js'),
+  elokuma: () => import('../school/modules/elokuma.js'),
 };
 const LESSON_VIEW = { pos: [0, 2.6, 3.0], look: [0, 0, 0.15] };
 const $ = (id) => document.getElementById(id);

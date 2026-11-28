@@ -10,7 +10,8 @@ Bu belge, sitenin kendi tarzında (karanlık kulüp odası, pikselli 3D, sesli k
 - Derslerde kaldığın yerden devam etme, ders ilerlemesi (✓).
 - **Aşama 1 bitti (28 Kasım):** 390×844 ve 768×1024'te bütün sayfalar yana taşmadan çalışıyor; masa dar ekranda 2 sütun, ders kamerası ekran oranına göre geri çekiliyor (sis ve lamba buna göre ayarlı). İlk yükleme 209 kB (gzip), Three.js ayrı dosyada, dersler açılınca yükleniyor. Telefonda kart dokuları %75 çözünürlükte. Kart seçtiren sorular klavyeyle/düğmeyle de cevaplanabiliyor. Vitest ile 28 test; GitHub Actions yayından önce testleri çalıştırıyor.
 - **Aşama 2 bitti (28 Kasım):** `poker.html`: Texas Hold'em, 3–5 bot (sıkı / gevşek / dengeli), yan potlar, düğme ve körler. El değerlendirici, botlar ve pot dağıtımı `src/core/poker.js` içinde, tarayıcısız test ediliyor (50 ellik otomatik oyun ve all-in testleri, toplam fiş her elde korunuyor). Koç ve hesap paneli Poker stratejisi dersindeki kuralları kullanıyor. Ana masada "Pokerde oyna" eşyası, menüde Poker masası, Ayarlar'da Poker bölümü.
-- Eksikler: 4 grubun yeni sesle kaydı (kredi bekliyor).
+- **Aşama 3 bitti (28 Kasım):** 4 yeni ders (7 Sapmalar, 8 Kasa ve risk, 9 Masada sayma, 10 El okuma ve olasılık). Masada 10 durak: genişte iki sıra, telefonda 2 × 5. Testler ve tarayıcıda baştan sona otomatik koşu hatasız.
+- Ses: masa konuşmaları, 1, 2, 3, 5. dersler ve oyun masaları yeni sesle (Adilcan). Kalanlar kredi takviminde.
 
 ## Değişmez kurallar
 
@@ -56,10 +57,10 @@ Amaç: "kartları tanı"dan "kumarhanede sayabilen oyuncuya" giden yolu tamamlam
 
 Yeni duraklar (her biri mevcut ders motoruyla, 3D masada, soru-cevaplı):
 
-1. **Sapmalar:** Illustrious 18'in en önemli 6–8 tanesi (sigorta, 16'ya karşı 10, 15'e karşı 10, 10'larla bölme, 12'ye karşı 3/2...). Masada gerçek sayımla örnek, sonra alıştırma.
-2. **Kasa yönetimi ve risk:** bahis aralığı, kasa büyüklüğü, iflas riski, neden kısa vadede kaybedilebileceği. Basit grafik (3D masada fiş yığınlarıyla).
-3. **Kumarhanede sayma pratiği:** göze batmamak, masaya ne zaman girip çıkılır (wonging), dikkat dağınıklığında sayımı tutmak. Yasal uyarı: sayma yasaldır ama kumarhane oyuncuyu masadan kaldırabilir.
-4. **Poker: el okuma ve olasılık tablosu:** rakibin el aralığını daraltma, yaygın out sayıları (floş 9, açık uçlu kent 8, gutshot 4), 2 ve 4 kuralının tablosu.
+1. [x] **Sapmalar:** Illustrious 18'in en önemli 6–8 tanesi (sigorta, 16'ya karşı 10, 15'e karşı 10, 10'larla bölme, 12'ye karşı 3/2...). Masada gerçek sayımla örnek, sonra alıştırma.
+2. [x] **Kasa yönetimi ve risk:** bahis aralığı, kasa büyüklüğü, iflas riski, neden kısa vadede kaybedilebileceği. Basit grafik (3D masada fiş yığınlarıyla).
+3. [x] **Kumarhanede sayma pratiği:** göze batmamak, masaya ne zaman girip çıkılır (wonging), dikkat dağınıklığında sayımı tutmak. Yasal uyarı: sayma yasaldır ama kumarhane oyuncuyu masadan kaldırabilir.
+4. [x] **Poker: el okuma ve olasılık tablosu:** rakibin el aralığını daraltma, yaygın out sayıları (floş 9, açık uçlu kent 8, gutshot 4), 2 ve 4 kuralının tablosu.
 
 Her ders için seslendirme (kredi kuralına uyarak) ve hub'da yeni eşya.
 
@@ -102,6 +103,7 @@ Amaç: odanın daha canlı, daha "yaşayan" hissettirmesi (özgün tasarımla).
 ## Kredi takvimi (ElevenLabs)
 
 - Aylık limit ~38.900 karakter; yenilenme her ayın ~24'ü.
-- **24 Aralık 2026:** Kart sayma, Temel strateji, Poker stratejisi ve oyun masası grupları (~23.000 karakter). Sonra eski kayıtları temizle (`--prune`).
+- **28 Kasım:** Kart sayma, masa konuşmaları ve oyun masaları da kaydedildi (kalan kredi yetti).
+- **24 Aralık 2026:** Temel strateji (~7.300), Poker stratejisi (~6.200), Sapmalar (~6.600), Kasa (~2.900), Masada sayma (~3.300), El okuma (~3.300). Toplam ~29.600; aylık limite sığar. Sonra eski kayıtları temizle (`--prune`).
 - Poker masasının koç ve olay metinleri sayı içerdiği için tarayıcı sesiyle okunur; sadece sabit mesajlar ("Fişlerin bitti…") `game` grubunda kaydedilir.
 - Aşama 3'teki yeni dersler sonraki aylara bölünür. Kredi yetmeyen ders tarayıcı sesiyle çalışmaya devam eder.
