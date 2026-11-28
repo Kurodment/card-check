@@ -63,6 +63,11 @@ export function sentences(text) {
     .filter((s) => /[\p{L}\d]/u.test(s));
 }
 
+/** Bir konuşma kutusunun tamamı (kayıtlar kutu kutu tek parça üretilir). */
+export function utterance(text) {
+  return sentences(text).join(' ');
+}
+
 /** Cümlenin kayıt anahtarı (FNV-1a, 32 bit) */
 export function clipKey(sentence) {
   let h = 0x811c9dc5;
@@ -145,6 +150,12 @@ function speakSynth(text, my) {
 
 async function playAll(list, my) {
   await manifestReady;
+  // Önce kutunun tamamı tek kayıt olarak var mı bak: ton baştan sona aynı kalır
+  const whole = clipKey(list.join(' '));
+  if (list.length > 1 && hasClip(whole)) {
+    await playClip(whole, my);
+    return my === token;
+  }
   for (const s of list) {
     if (my !== token) return false;
     const key = clipKey(s);
