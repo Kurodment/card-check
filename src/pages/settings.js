@@ -3,6 +3,7 @@ import './settings.css';
 import { mountLayout } from '../layout.js';
 import { settings, STORAGE } from '../core/settings.js';
 import { voice, voiceSupported, turkishVoices, onVoicesReady } from '../core/voice.js';
+import { sfx } from '../core/sfx.js';
 
 mountLayout();
 
@@ -16,6 +17,16 @@ const GROUPS = [
       { key: 'grain', type: 'toggle', label: 'Gren ve tarama çizgileri', hint: 'Görüntüdeki kumlanma ve ince yatay çizgiler.' },
       { key: 'flicker', type: 'toggle', label: 'Lamba titremesi', hint: 'Lambanın ara sıra titremesi ve neon tabelanın yanıp sönmesi. Işığa duyarlıysan kapat.' },
       { key: 'animSpeed', type: 'select', label: 'Kart animasyon hızı', options: [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']] },
+    ],
+  },
+  {
+    title: 'Ses efektleri',
+    items: [
+      { key: 'sfxOn', type: 'toggle', label: 'Masa sesleri', hint: 'Kart kayması ve çevrilmesi, fiş tıkırtısı, doğru ve yanlış cevap sesleri.' },
+      { key: 'sfxVolume', type: 'range', label: 'Masa sesleri düzeyi', min: 0.1, max: 1, step: 0.1, fmt: (v) => `%${Math.round(v * 100)}` },
+      { key: 'ambienceOn', type: 'toggle', label: 'Ortam sesi', hint: 'Lambanın vızıltısı, titrerken çıtırtısı ve odanın boğuk uğultusu.' },
+      { key: 'ambienceVolume', type: 'range', label: 'Ortam sesi düzeyi', min: 0.1, max: 1, step: 0.1, fmt: (v) => `%${Math.round(v * 100)}` },
+      { key: 'sfxDemo', type: 'button', label: 'Masa seslerini dinle', button: 'Dene' },
     ],
   },
   {
@@ -70,6 +81,9 @@ function control(item) {
       <span class="switch" aria-hidden="true"></span>
     </label>`;
   }
+  if (item.type === 'button') {
+    return `<div class="set-row"><span class="set-row__text"><b>${item.label}</b></span><button type="button" class="btn btn--ghost" id="${id}">${item.button}</button></div>`;
+  }
   if (item.type === 'voice') {
     return `<div class="set-row">
       <label class="set-row__text" for="${id}"><b>${item.label}</b><small>${item.hint}</small><small id="voice-note"></small></label>
@@ -98,6 +112,7 @@ function render() {
     (g) => `<fieldset class="settings__group"><legend><h2>${g.title}</h2></legend>${g.items.map(control).join('')}</fieldset>`,
   ).join('') + '<button type="button" class="btn btn--ghost" id="s-defaults">Bütün ayarları varsayılana döndür</button>';
   fillVoices();
+  document.getElementById('s-sfxDemo')?.addEventListener('click', () => sfx.demo());
   document.getElementById('voice-test')?.addEventListener('click', () =>
     voice.say('Masaya hoş geldin. Kupa yedilisi artı bir değil, sıfırdır. Gerçek sayım artı 2.', { force: true }),
   );

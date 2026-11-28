@@ -8,6 +8,11 @@ export const DEFAULTS = {
   grain: true,
   flicker: true,
   animSpeed: 'normal', // yavas | normal | hizli
+  // Ses efektleri
+  sfxOn: true,
+  sfxVolume: 0.7,
+  ambienceOn: true,
+  ambienceVolume: 0.5,
   // Sesli anlatım
   voiceOn: true,
   voiceName: '', // boş = otomatik (en iyi Türkçe ses)

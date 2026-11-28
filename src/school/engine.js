@@ -1,6 +1,7 @@
 import { reducedMotion } from '../three/table.js';
 import { settings, TYPE_STEP } from '../core/settings.js';
 import { voice } from '../core/voice.js';
+import { sfx } from '../core/sfx.js';
 
 export class Abort extends Error {}
 
@@ -203,9 +204,11 @@ export class Lesson {
         tries++;
         const o = options[i];
         if (o.correct) {
+          sfx.good();
           off();
           resolve(o);
         } else {
+          sfx.bad();
           buttons[i].disabled = true;
           buttons[i].classList.add('is-wrong');
           this.dom.note.textContent = o.why ?? 'Bu değil. Bir daha dene.';
@@ -254,11 +257,13 @@ export class Lesson {
       this.T.onPick = (obj, card) => {
         if (!card) return;
         if (test(card)) {
+          sfx.good();
           this.T.onPick = null;
           this.T.pickCards = false;
           this.dom.note.hidden = true;
           resolve(obj);
         } else {
+          sfx.bad();
           this.dom.note.textContent = wrong(card);
           this.dom.note.hidden = false;
           voice.say(this.dom.note.textContent);

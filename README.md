@@ -22,6 +22,7 @@ Ayrıca:
 - **Blackjack masası:** 6 desteli ayakkabı ve %75 penetrasyon. Bahis, kart çek/dur/double/böl ve sigorta var. Sayım paneli açılıp kapatılabiliyor. Koç her kararı temel stratejiye (isteğe bağlı olarak Hi-Lo sapmalarına) göre değerlendiriyor ve sayıma göre bahis öneriyor. İstenirse her 5 elde bir sayım sorusu geliyor.
 - **Antrenman masası:** deste sayımı, ıskarta kutusundan gerçek sayım tahmini, hızlı kart refleksi.
 - **El kitabı:** Hi-Lo'nun yazılı hali, tam strateji tablosu ve sapmalar.
+- **Ses efektleri:** kart kayması, çevirme, toplama, fiş tıkırtısı, doğru/yanlış sesleri, lamba vızıltısı ve titreme çıtırtısı, oda uğultusu. Hepsi Web Audio ile anlık üretilir (`src/core/sfx.js`), dosya yok.
 - **Sesli anlatım:** derslerin sabit cümleleri ElevenLabs ile stüdyo kalitesinde kayıtlı (`public/voice/`, ses: Ömür). Duruma göre değişen cümleler tarayıcının Türkçe sesiyle okunur. Derste M tuşu sesi açıp kapatır.
 - **Ayarlar:** piksel efekti ve boyutu, gren, lamba titremesi, animasyon ve yazı hızı, yazı boyutu, blackjack masası (deste, penetrasyon, kasa, koç, sapmalar, sayım sorusu) ve veri sıfırlama. Yeni bir ayar eklemek için `src/pages/settings.js` içindeki şemaya bir satır eklemek yeterli.
 - İlerleme, rekorlar ve ayarlar tarayıcıda (localStorage) saklanır.

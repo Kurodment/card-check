@@ -5,6 +5,7 @@ import {
 } from './cardTextures.js';
 import { makeChip, makeShoeModel } from './props.js';
 import { settings, ANIM_SCALE, PIXEL_LINES } from '../core/settings.js';
+import { sfx } from '../core/sfx.js';
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -284,6 +285,8 @@ export async function createTable(container, opts = {}) {
     cards.add(mesh);
     const d = (reducedMotion() ? 0.05 : duration) * speedScale;
     const lift = Math.min(0.45, start.distanceTo(end) * 0.12);
+    sfx.slide();
+    if (faceUp) setTimeout(() => sfx.flip(), d * 650);
     await tween(d, (p) => {
       mesh.position.lerpVectors(start, end, p);
       mesh.position.y += Math.sin(p * Math.PI) * lift;
@@ -298,6 +301,7 @@ export async function createTable(container, opts = {}) {
     const a = pivot.rotation.y;
     const b = a > 1 ? 0 : Math.PI;
     const y0 = mesh.position.y;
+    sfx.flip();
     return tween(reducedMotion() ? 0 : duration, (p) => {
       pivot.rotation.y = THREE.MathUtils.lerp(a, b, p);
       mesh.position.y = y0 + Math.sin(p * Math.PI) * 0.15;
@@ -305,6 +309,7 @@ export async function createTable(container, opts = {}) {
   }
 
   function move(obj, to, duration = 0.4) {
+    if (obj.userData?.card) sfx.slide(true);
     const s = obj.position.clone();
     const e = new THREE.Vector3(to[0], to[1] ?? s.y, to[2]);
     return tween(reducedMotion() ? 0 : duration, (p) => {
@@ -328,6 +333,7 @@ export async function createTable(container, opts = {}) {
     clearTags();
     const dest = new THREE.Vector3(...to);
     const d = reducedMotion() ? 0 : duration * speedScale;
+    if (list.length) sfx.sweep();
     await Promise.all(
       list.map((m, i) =>
         new Promise((r) => setTimeout(r, d ? i * 15 : 0)).then(() => {
@@ -359,7 +365,10 @@ export async function createTable(container, opts = {}) {
   }
 
   // Fiş (y = yığındaki taban yüksekliği)
-  const chip = (color = 'red', pos = [0, 0, 0]) => makeChip(color, pos);
+  const chip = (color = 'red', pos = [0, 0, 0]) => {
+    sfx.chip();
+    return makeChip(color, pos);
+  };
 
   // --- 3D'ye bağlı HTML etiketler ------------------------------------------
   const tagLayer = document.createElement('div');
@@ -463,6 +472,7 @@ export async function createTable(container, opts = {}) {
     onResize(w, h, camera);
   };
   new ResizeObserver(resize).observe(container);
+  sfx.ambience(true);
   resize();
 
   let visible = true;
@@ -494,7 +504,10 @@ export async function createTable(container, opts = {}) {
       lamp.rotation.z = Math.sin(elapsed * 0.7) * 0.025;
       lamp.position.x = Math.sin(elapsed * 0.7) * 0.05;
       if (flickerT > 0) flickerT -= dt;
-      else if (Math.random() < 0.004) flickerT = 0.05 + Math.random() * 0.18;
+      else if (Math.random() < 0.004) {
+        flickerT = 0.05 + Math.random() * 0.18;
+        sfx.flicker(flickerT);
+      }
       const k = flickerT > 0 ? 0.25 + Math.random() * 0.3 : 1;
       spot.intensity = BASE_SPOT * k;
       bulbMat.color.setScalar(k).multiply(new THREE.Color(0xffd9a0));

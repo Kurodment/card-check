@@ -7,6 +7,7 @@ import { makeShoe, hiLo, fmtCount } from '../core/deck.js';
 import { handTotal, isBlackjack, describeHand, bestAction, deviation, betUnits, explainAction } from '../core/blackjack.js';
 import { settings } from '../core/settings.js';
 import { voice } from '../core/voice.js';
+import { sfx } from '../core/sfx.js';
 
 mountLayout();
 
@@ -214,6 +215,8 @@ function grade(cards, up, chosen, opts) {
   const ok = chosen === rec;
   if (ok) S.good++;
   if (OPT.coach) {
+    if (ok) sfx.good();
+    else sfx.bad();
     const why = dev ? `Sayıma göre sapma: ${dev.note}.` : explainAction(cards, up.rank, rec);
     msg(ok ? `Doğru hamle. <span class="g-why">${why}</span>` : `Koç: burada doğrusu **${ACTION_NAMES[rec]}**. <span class="g-why">${why}</span>`);
   }
