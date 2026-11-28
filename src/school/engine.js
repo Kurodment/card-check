@@ -1,4 +1,5 @@
 import { reducedMotion } from '../three/table.js';
+import { settings, TYPE_STEP } from '../core/settings.js';
 
 export class Abort extends Error {}
 
@@ -87,14 +88,15 @@ export class Lesson {
     more.hidden = true;
     const segs = segments(text);
     const total = segs.reduce((a, s) => a + s.t.length, 0);
-    if (reducedMotion()) {
+    const step = TYPE_STEP[settings.get('typeSpeed')] ?? 2;
+    if (reducedMotion() || step === Infinity) {
       textEl.innerHTML = renderUpTo(segs, total);
       return Promise.resolve();
     }
     return this._guard((resolve, onCleanup) => {
       let n = 0;
       const timer = setInterval(() => {
-        n = Math.min(total, n + 2);
+        n = Math.min(total, n + step);
         textEl.innerHTML = renderUpTo(segs, n);
         if (n >= total) done();
       }, 22);

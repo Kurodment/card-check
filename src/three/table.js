@@ -3,13 +3,14 @@ import {
   CARD_W, CARD_H, PIXEL_FONT, frontTexture, backTexture, feltTexture, woodTexture, wallTexture,
   feltPrintTexture, signTexture, setAnisotropy,
 } from './cardTextures.js';
+import { makeChip, makeShoeModel } from './props.js';
+import { settings, ANIM_SCALE, PIXEL_LINES } from '../core/settings.js';
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const PIXEL_KEY = 'cardcheck.pixel';
 export const pixelPref = {
-  get: () => localStorage.getItem(PIXEL_KEY) !== 'off',
-  set: (on) => localStorage.setItem(PIXEL_KEY, on ? 'on' : 'off'),
+  get: () => settings.get('pixel'),
+  set: (on) => settings.set('pixel', on),
 };
 
 const ease = {
@@ -55,6 +56,7 @@ uniform sampler2D tDiffuse;
 uniform vec2 res;
 uniform float time;
 uniform float fx;
+uniform float grain;
 varying vec2 vUv;
 float rand(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -68,8 +70,8 @@ void main() {
   float levels = 22.0;
   c += (bayer4(px) - 0.5) / levels * fx;
   c = mix(c, floor(c * levels + 0.5) / levels, fx);
-  c += (rand(px + time * 91.7) - 0.5) * 0.06 * fx;
-  c *= 1.0 - 0.07 * fx * step(0.5, fract(px.y * 0.5));
+  c += (rand(px + time * 91.7) - 0.5) * 0.06 * grain;
+  c *= 1.0 - 0.07 * grain * fx * step(0.5, fract(px.y * 0.5));
   float d = length((vUv - 0.5) * vec2(1.0, 0.8));
   c *= mix(1.0, smoothstep(0.82, 0.2, d) * 0.92 + 0.08, 0.9);
   gl_FragColor = vec4(c, 1.0);
@@ -225,16 +227,9 @@ export async function createTable(container, opts = {}) {
   const BASE_SPOT = 30;
 
   // Kart kutusu (shoe)
-  const shoeOrigin = showShoe ? new THREE.Vector3(2.55, 0.34, -0.85) : new THREE.Vector3(0, 0.7, -1.9);
+  const shoeOrigin = showShoe ? new THREE.Vector3(2.55, 0.1, -0.85) : new THREE.Vector3(0, 0.7, -1.9);
   if (showShoe) {
-    const shoe = new THREE.Group();
-    const sbody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 0.34, 1.1),
-      new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.5 }),
-    );
-    sbody.position.y = 0.17;
-    sbody.castShadow = true;
-    shoe.add(sbody);
+    const shoe = makeShoeModel();
     shoe.position.set(2.75, 0, -1.25);
     shoe.rotation.y = -0.5;
     scene.add(shoe);
@@ -253,6 +248,7 @@ export async function createTable(container, opts = {}) {
       res: { value: new THREE.Vector2(1, 1) },
       time: { value: 0 },
       fx: { value: pixelOn ? 1 : 0 },
+      grain: { value: settings.get('grain') ? 1 : 0 },
     },
     vertexShader: POST_VERT,
     fragmentShader: POST_FRAG,
@@ -274,7 +270,7 @@ export async function createTable(container, opts = {}) {
   // --- Kartlar ve sahne nesneleri ------------------------------------------
   const cards = new Set();
   const extras = new Set();
-  let speedScale = 1;
+  let speedScale = ANIM_SCALE[settings.get('animSpeed')] ?? 1;
 
   async function deal(card, { to, faceUp = true, duration = 0.5, yaw = 0, from = shoeOrigin } = {}) {
     const mesh = makeCardMesh(card, false);
@@ -362,25 +358,8 @@ export async function createTable(container, opts = {}) {
     return obj;
   }
 
-  // Fiş
-  const CHIP_COLORS = { red: 0x8e1c1c, black: 0x15130f, green: 0x245c34, blue: 0x1f3d6b, bone: 0xcfc4a8 };
-  function chip(color = 'red', [x, y, z] = [0, 0, 0]) {
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.17, 0.17, 0.045, 24),
-      new THREE.MeshStandardMaterial({ color: CHIP_COLORS[color] ?? color, roughness: 0.5 }),
-    );
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.12, 0.012, 6, 24),
-      new THREE.MeshStandardMaterial({ color: 0xcfc4a8, roughness: 0.6 }),
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.024;
-    m.castShadow = m.receiveShadow = true;
-    g.add(m, ring);
-    g.position.set(x, y + 0.023, z);
-    return g;
-  }
+  // Fiş (y = yığındaki taban yüksekliği)
+  const chip = (color = 'red', pos = [0, 0, 0]) => makeChip(color, pos);
 
   // --- 3D'ye bağlı HTML etiketler ------------------------------------------
   const tagLayer = document.createElement('div');
@@ -388,7 +367,7 @@ export async function createTable(container, opts = {}) {
   container.appendChild(tagLayer);
   const tags = new Set();
   const tmp = new THREE.Vector3();
-  function tag(targetObj, html, { cls = '', offset = [0, 0.02, 0.56] } = {}) {
+  function tag(targetObj, html, { cls = '', offset = [0, 0.02, 0.56], align = 'center' } = {}) {
     const el = document.createElement('div');
     el.className = `tag ${cls}`;
     el.innerHTML = html;
@@ -397,6 +376,7 @@ export async function createTable(container, opts = {}) {
       el,
       target: targetObj,
       offset: new THREE.Vector3(...offset),
+      shift: align === 'bottom' ? 'translate(-50%, -100%)' : 'translate(-50%, -50%)',
       set(h) { el.innerHTML = h; },
       remove() { el.remove(); tags.delete(t); },
     };
@@ -413,7 +393,7 @@ export async function createTable(container, opts = {}) {
       else tmp.copy(t.target);
       tmp.add(t.offset).project(camera);
       t.el.style.visibility = tmp.z > 1 ? 'hidden' : '';
-      t.el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(-50%, -50%)`;
+      t.el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) ${t.shift}`;
     }
   }
 
@@ -473,7 +453,7 @@ export async function createTable(container, opts = {}) {
     const h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const px = pixelOn ? Math.max(2, Math.round(h / 340)) : 1;
+    const px = pixelOn ? Math.max(1.5, h / (PIXEL_LINES[settings.get('pixelSize')] ?? 340)) : 1;
     const dpr = pixelOn ? 1 : Math.min(window.devicePixelRatio, 2);
     rt.setSize(Math.floor((w * dpr) / px), Math.floor((h * dpr) / px));
     if (!pixelOn) renderer.setPixelRatio(dpr), renderer.setSize(w, h, false);
@@ -493,7 +473,7 @@ export async function createTable(container, opts = {}) {
   const clock = new THREE.Clock();
   let elapsed = 0;
   let flickerT = 0;
-  const calm = reducedMotion();
+  const calm = reducedMotion() || !settings.get('flicker');
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     elapsed += dt;

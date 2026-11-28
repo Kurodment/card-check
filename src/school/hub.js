@@ -1,5 +1,6 @@
 import { labelTexture, PIXEL_FONT } from '../three/cardTextures.js';
 import { C } from './engine.js';
+import { makeShoeModel, makeChipStack } from '../three/props.js';
 
 export const STATIONS = [
   {
@@ -85,7 +86,7 @@ const BUILDERS = {
   },
   blackjack(T, g) {
     g.add(card(T, 'A♠', true, [-0.12, 0.004, 0], 0.12), card(T, 'K♥', true, [0.14, 0.006, 0.05], -0.1));
-    for (let i = 0; i < 4; i++) g.add(T.chip(i % 2 ? 'bone' : 'red', [0.2, i * 0.045, 0.55]));
+    g.add(makeChipStack('red', 4, [0.62, 0.38]));
   },
   sayim(T, g) {
     const tex = labelTexture((ctx, w, h) => {
@@ -135,11 +136,8 @@ const BUILDERS = {
     g.add(sheet);
   },
   poker(T, g) {
-    const colors = ['black', 'green', 'blue'];
-    colors.forEach((c, k) => {
-      for (let i = 0; i < 3 + k; i++) g.add(T.chip(c, [-0.25 + k * 0.3, i * 0.045, 0.35 - (k % 2) * 0.12]));
-    });
-    g.add(card(T, '7♠', false, [-0.1, 0.004, -0.2], 0.2), card(T, '7♥', false, [0.16, 0.006, -0.18], -0.15));
+    ['black', 'green', 'blue'].forEach((c, k) => g.add(makeChipStack(c, 2 + k * 2, [(k - 1) * 0.37, 0.35])));
+    g.add(card(T, '7♠', false, [-0.17, 0.004, -0.3], 0.18), card(T, '7♥', false, [0.17, 0.006, -0.28], -0.12));
   },
   antrenman(T, g) {
     const { THREE } = T;
@@ -169,17 +167,11 @@ const BUILDERS = {
     g.add(body, knob);
   },
   masa(T, g) {
-    const { THREE } = T;
-    const wood = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.5 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.8), wood);
-    body.position.y = 0.13;
-    body.castShadow = true;
-    const peek = T.makeCard(C('A♠'), false);
-    peek.position.set(0, 0.2, 0.42);
-    peek.rotation.x = -0.5;
-    g.add(body, peek);
-    for (let i = 0; i < 5; i++) g.add(T.chip(i % 2 ? 'black' : 'red', [0.45, i * 0.045, 0.25]));
-    g.rotation.y = -0.3;
+    const shoe = makeShoeModel();
+    shoe.scale.setScalar(0.8);
+    shoe.position.set(-0.15, 0, 0);
+    g.add(shoe, makeChipStack('black', 3, [0.38, 0.32]), makeChipStack('red', 4, [0.42, -0.05]));
+    g.rotation.y = -0.35;
   },
   kitap(T, g) {
     const cover = labelTexture((ctx, w, h) => {
@@ -207,9 +199,14 @@ export function buildStations(T) {
     const g = new THREE.Group();
     BUILDERS[s.id](T, g);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // Etiket nesnenin arka-üst kenarına otursun ki nesneyi örtmesin
+    const box = new THREE.Box3().setFromObject(g);
+    // Arka sıradakilerin etiketi arkasında (üstte), ön sıradakilerin önünde (altta) dursun
+    const tagOffset = s.num ? [0, box.max.y + 0.06, box.min.z - 0.06] : [0, 0.02, box.max.z + 0.12];
+    const tagAlign = s.num ? 'bottom' : 'center';
     T.scene.add(g);
     T.pickable(g, s);
-    return { ...s, group: g };
+    return { ...s, group: g, tagOffset, tagAlign };
   });
 }
 
@@ -220,9 +217,9 @@ export function layoutStations(stations, aspect) {
   const links = stations.filter((s) => !s.num);
   if (wide) {
     lessons.forEach((s, i) => s.group.position.set((i - 2) * 1.18, 0, -0.25));
-    links[0].group.position.set(0, 0, 0.95);
-    links[1].group.position.set(-1.9, 0, 0.95);
-    links[2].group.position.set(1.9, 0, 0.95);
+    links[0].group.position.set(0, 0, 0.8);
+    links[1].group.position.set(-1.9, 0, 0.85);
+    links[2].group.position.set(1.9, 0, 0.8);
   } else {
     lessons.forEach((s, i) => {
       const row = i < 3 ? 0 : 1;
@@ -233,6 +230,6 @@ export function layoutStations(stations, aspect) {
     links.forEach((s, i) => s.group.position.set((i - 1) * 1.05, 0, 1.25));
   }
   return wide
-    ? { pos: [0, 2.75, 3.25], look: [0, 0, 0.05] }
+    ? { pos: [0, 3.4, 3.95], look: [0, 0, 0.15] }
     : { pos: [0, 5.2, 3.6], look: [0, 0, 0.2] };
 }

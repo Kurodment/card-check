@@ -1,0 +1,63 @@
+// Tüm sitenin ayarları tek yerde. Sayfalar okur, Ayarlar sayfası yazar.
+const KEY = 'cardcheck.settings.v1';
+
+export const DEFAULTS = {
+  // Görüntü
+  pixel: true,
+  pixelSize: 'orta', // dusuk | orta | yuksek
+  grain: true,
+  flicker: true,
+  animSpeed: 'normal', // yavas | normal | hizli
+  // Dersler
+  typeSpeed: 'normal', // yavas | normal | hizli | aninda
+  textSize: 'normal', // normal | buyuk
+  // Blackjack masası
+  showCount: true,
+  coach: true,
+  devs: false,
+  quizEvery: 0, // 0 = kapalı
+  decks: 6,
+  penetration: 75,
+  startBank: 1000,
+};
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY)) || {};
+    // Eski piksel ayarını taşı
+    if (raw.pixel === undefined && localStorage.getItem('cardcheck.pixel') === 'off') raw.pixel = false;
+    return { ...DEFAULTS, ...raw };
+  } catch {
+    return { ...DEFAULTS };
+  }
+}
+
+let cache = load();
+const listeners = new Set();
+
+export const settings = {
+  get: (k) => cache[k],
+  all: () => ({ ...cache }),
+  set(k, v) {
+    cache = { ...cache, [k]: v };
+    try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch {}
+    listeners.forEach((fn) => fn(k, v));
+  },
+  reset() {
+    cache = { ...DEFAULTS };
+    try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch {}
+    listeners.forEach((fn) => fn(null));
+  },
+  onChange: (fn) => listeners.add(fn),
+};
+
+export const ANIM_SCALE = { yavas: 1.5, normal: 1, hizli: 0.6 };
+export const PIXEL_LINES = { dusuk: 260, orta: 340, yuksek: 480 };
+export const TYPE_STEP = { yavas: 1, normal: 2, hizli: 4, aninda: Infinity };
+
+/** Sitede saklanan diğer veriler (Ayarlar sayfasından silinebilir) */
+export const STORAGE = {
+  progress: 'cardcheck.progress.v1',
+  records: 'cardcheck.stats.v1',
+  game: 'cardcheck.game.v1',
+};

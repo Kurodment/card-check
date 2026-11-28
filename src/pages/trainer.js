@@ -20,6 +20,7 @@ const table = await createTable($('stage'), {
   sign: 'SAY. SUS. KAZAN.',
 });
 const { THREE, scene } = table;
+table.speed = 1; // antrenmanda hız kullanıcının seçtiği kart/sn değerinden gelir
 
 // Kart yerleri: 2 sıra × 6
 const COLS = 6;

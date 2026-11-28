@@ -85,3 +85,4 @@
   .g-count b { font-size: 1.5rem; }
   .g-stat b { font-size: 2rem; }
 }
+.g-why { display: block; margin-top: 0.25rem; font-size: 0.78em; line-height: 1.2; color: var(--bone-dim); }

@@ -1,0 +1,54 @@
+.settings { padding: 3rem 0 5rem; max-width: 52rem; }
+.settings__head h1 { font-size: var(--step-4); line-height: 0.85; }
+.settings__head p { color: var(--bone-dim); }
+.settings__form { display: grid; gap: 2.5rem; margin-top: 2.5rem; }
+.settings__group { border: 0; margin: 0; padding: 0; }
+.settings__group legend { padding: 0; margin-bottom: 0.4rem; }
+.settings__group h2 { font-size: 2.3rem; margin: 0; }
+section.settings__group { margin-top: 3rem; }
+.settings__hint { color: var(--bone-dim); font-size: var(--step--1); }
+
+.set-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(10rem, 15rem);
+  align-items: center;
+  gap: 1rem 2rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.set-row__text b { display: block; font-family: var(--pixel); font-weight: 400; font-size: 1.6rem; line-height: 1.1; color: var(--bone); }
+.set-row__text small { display: block; margin-top: 0.15rem; font-size: var(--step--1); color: var(--bone-dim); line-height: 1.45; }
+.set-row select { width: 100%; }
+
+.set-row--toggle { cursor: pointer; position: relative; }
+.set-row--toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch {
+  justify-self: end;
+  width: 3.4rem;
+  height: 1.7rem;
+  border: 2px solid var(--line);
+  background: var(--soot);
+  position: relative;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.2rem;
+  height: 1.1rem;
+  background: var(--bone-dim);
+  transition: transform 0.15s;
+}
+.set-row--toggle input:checked + .switch { border-color: var(--blood-hi); background: var(--blood); }
+.set-row--toggle input:checked + .switch::after { transform: translateX(1.7rem); background: #f4ead3; }
+.set-row--toggle input:focus-visible + .switch { outline: 2px solid var(--sodium); outline-offset: 3px; }
+
+.settings__form > .btn { justify-self: start; }
+.btn.is-danger { border-color: var(--blood-hi); color: var(--minus); }
+.settings__status { position: fixed; bottom: 1.5rem; right: 1.5rem; margin: 0; font-family: var(--pixel); font-size: 1.5rem; color: var(--plus); }
+
+@media (max-width: 640px) {
+  .set-row { grid-template-columns: 1fr; gap: 0.5rem; }
+  .switch { justify-self: start; }
+}

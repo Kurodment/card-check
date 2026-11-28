@@ -102,3 +102,38 @@ export function deviation(cards, upRank, tc, { canSplit = true, canDouble = true
 
 /** Gerçek sayıma göre önerilen bahis birimi (1–8 aralığı) */
 export const betUnits = (tc) => (tc <= 1 ? 1 : tc === 2 ? 2 : tc === 3 ? 4 : tc === 4 ? 6 : 8);
+
+/** Önerilen hamlenin, hiç bilmeyen birinin anlayacağı dilde nedeni. */
+export function explainAction(cards, upRank, action) {
+  const up = tenish(upRank);
+  const upVal = up === 'A' ? 11 : Number(up);
+  const weak = upVal >= 2 && upVal <= 6;
+  const { total, soft } = handTotal(cards);
+  const pair = cards.length === 2 && tenish(cards[0].rank) === tenish(cards[1].rank);
+  const r = pair ? tenish(cards[0].rank) : null;
+
+  if (action === 'P') {
+    if (r === 'A') return 'İki as birlikte sadece 2 ya da 12 eder. Bölersen her el 11\'den başlar; bir 10 gelirse 21 olur.';
+    if (r === '8') return '8 ve 8 = 16, blackjack\'in en kötü elidir. Bölünce iki ayrı el 8\'den başlar, ikisi de 16\'dan iyidir.';
+    return weak
+      ? 'Krupiye zayıf kart gösteriyor, patlama ihtimali yüksek. Bu durumda iki ayrı el oynayıp ortaya daha çok para koymak kârlıdır.'
+      : 'Bu çifti tek el olarak oynamak zayıf kalır; iki ayrı el olarak oynamak uzun vadede daha az kaybettirir.';
+  }
+  if (action === 'D') {
+    return soft
+      ? 'Yumuşak elde bir kart daha almak seni patlatmaz ve krupiye zayıf. Tam bahsi büyütme anı: double tek kart alıp bahsi ikiye katlar.'
+      : `${total} ile bir kart çekince 10 değerli bir kart (destedeki en sık değer) seni çok güçlü bir ele taşır. Krupiyenin kartı seninkinden zayıf, bu yüzden bahsi ikiye katlamaya değer.`;
+  }
+  if (action === 'S') {
+    if (r === '10') return '20 çok güçlü bir el. Bölüp iki belirsiz ele çevirmeye değmez.';
+    if (soft) return `Yumuşak ${total} zaten iyi bir el. Krupiyenin bunu geçmesi zor.`;
+    if (total >= 17) return `${total} ile kart çekersen patlama ihtimalin çok yüksek. Dur ve krupiyenin oynamasını bekle.`;
+    if (weak) return `Krupiye zayıf kart (${up}) gösteriyor. Kuralı gereği 17'ye kadar çekmek zorunda ve sık sık patlar. Sen ${total} ile risk alma, onun hata yapmasını bekle.`;
+    return `${total} ile durmak burada en az kaybettiren seçenek.`;
+  }
+  // H
+  if (total <= 11) return `${total} veya altındayken kart çekmek seni asla patlatmaz; bedava bir şans.`;
+  if (soft) return `Yumuşak elde kart çekmek seni patlatmaz: toplam 21'i geçerse as 11 yerine 1 sayılır.`;
+  if (total === 12 && (up === '2' || up === '3')) return '12\'de krupiye 2 ya da 3 gösteriyorsa patlama ihtimali yeterince yüksek değil. Kart çekmek biraz daha kârlı.';
+  return `Krupiye güçlü kart (${up === 'A' ? 'as' : up}) gösteriyor; büyük ihtimalle 17–21 arası bir el yapacak. ${total} ile durursan çoğu zaman kaybedersin, bu yüzden risk alıp kart çekmek gerekir.`;
+}

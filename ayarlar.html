@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ayarlar — Card Check</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%238e1c1c'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23d9cfb8' stroke-width='3' stroke-dasharray='4 3'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  </head>
+  <body data-page="ayarlar">
+    <header id="site-header"></header>
+    <main class="wrap settings">
+      <div class="settings__head">
+        <h1>Ayarlar</h1>
+        <p>Değişiklikler anında kaydedilir ve bu tarayıcıda saklanır. Görüntü ayarları masaya döndüğünde uygulanır.</p>
+      </div>
+      <form id="settings-form" class="settings__form" novalidate></form>
+      <section class="settings__group" aria-labelledby="data-title">
+        <h2 id="data-title">Veriler</h2>
+        <p class="settings__hint">Bu işlemler geri alınamaz.</p>
+        <div class="settings__data" id="settings-data"></div>
+      </section>
+      <p class="settings__status" id="settings-status" aria-live="polite"></p>
+    </main>
+    <footer id="site-footer"></footer>
+    <script type="module" src="/src/pages/settings.js"></script>
+  </body>
+</html>

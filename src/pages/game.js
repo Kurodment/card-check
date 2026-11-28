@@ -4,13 +4,14 @@ import { mountLayout } from '../layout.js';
 import { createTable } from '../three/table.js';
 import { makeTray } from '../three/tray.js';
 import { makeShoe, hiLo, fmtCount } from '../core/deck.js';
-import { handTotal, isBlackjack, describeHand, bestAction, deviation, betUnits } from '../core/blackjack.js';
+import { handTotal, isBlackjack, describeHand, bestAction, deviation, betUnits, explainAction } from '../core/blackjack.js';
+import { settings } from '../core/settings.js';
 
 mountLayout();
 
 const $ = (id) => document.getElementById(id);
-const DECKS = 6;
-const CUT = Math.round(DECKS * 52 * 0.25); // %75 penetrasyon
+const OPT = new Proxy({}, { get: (_, k) => settings.get(k) });
+let shoeSize = 0;
 const UNIT = 10;
 const BETS = [10, 20, 40, 60, 80];
 const SAVE = 'cardcheck.game.v1';
@@ -20,8 +21,7 @@ const saved = (() => {
   try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { return {}; }
 })();
 const S = {
-  bank: 1000, bet: UNIT, hands: 0, net: 0, dec: 0, good: 0,
-  showCount: true, coach: true, devs: false, quiz: false,
+  bank: settings.get('startBank'), bet: UNIT, hands: 0, net: 0, dec: 0, good: 0,
   ...saved,
 };
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch {} };
@@ -31,21 +31,25 @@ const sameRank = (a, b) => a.rank === b.rank || (isTen(a.rank) && isTen(b.rank))
 
 // --- Sahne ---------------------------------------------------------------
 const T = await createTable($('stage'), {
-  camera: [0, 3.15, 3.45],
-  target: [0, 0, 0.3],
+  camera: [0, 3.5, 3.9],
+  target: [0, 0, 0.35],
   shoe: true,
   print: ['BLACKJACK 3:2 ÖDER', "KRUPİYE SOFT 17'DE DURUR - SİGORTA 2:1"],
-  printZ: -0.5,
+  printZ: -0.98,
 });
 const { THREE } = T;
-const tray = makeTray(DECKS);
-tray.scale.setScalar(1.1);
-tray.position.set(-2.55, 0, -0.95);
-tray.rotation.y = 0.5;
-T.scene.add(tray);
+let tray = null;
+function buildTray(decks) {
+  if (tray) T.scene.remove(tray);
+  tray = makeTray(decks);
+  tray.scale.setScalar(1.1);
+  tray.position.set(-2.55, 0, -1.0);
+  tray.rotation.y = 0.5;
+  T.scene.add(tray);
+}
 T.onResize = (w, h) => {
   const narrow = w / h < 1.05;
-  T.moveCamera(narrow ? { pos: [0, 5.4, 3.6], look: [0, 0, 0.3] } : { pos: [0, 3.15, 3.45], look: [0, 0, 0.3] }, 0.01);
+  T.moveCamera(narrow ? { pos: [0, 6.2, 3.9], look: [0, 0, 0.35] } : { pos: [0, 3.5, 3.9], look: [0, 0, 0.35] }, 0.01);
 };
 
 // --- Ayakkabı ve sayım ----------------------------------------------------
@@ -55,7 +59,13 @@ const decksLeft = () => Math.max(0.5, Math.round((shoe.length / 52) * 2) / 2);
 const tc = () => Math.floor(rc / decksLeft());
 
 function shuffleShoe() {
-  shoe = makeShoe(DECKS);
+  const decks = OPT.decks;
+  if (!tray || tray.userData.decks !== decks) {
+    buildTray(decks);
+    tray.userData.decks = decks;
+  }
+  shoe = makeShoe(decks);
+  shoeSize = shoe.length;
   rc = 0;
   tray.userData.setHeight(0);
   updateHud();
@@ -69,7 +79,7 @@ function see(card) {
 function updateHud() {
   $('g-bank').textContent = money(S.bank);
   $('g-bet').textContent = money(S.bet);
-  const show = S.showCount;
+  const show = OPT.showCount;
   $('g-count').classList.toggle('is-hidden', !show);
   $('c-rc').textContent = show ? fmtCount(rc) : '?';
   $('c-tc').textContent = show ? fmtCount(tc()) : '?';
@@ -137,9 +147,9 @@ function askCount() {
 }
 
 // --- Eller ---------------------------------------------------------------
-const PLAYER_Z = 0.72;
-const DEALER_Z = -0.6;
-const CHIP_Z = 1.3;
+const PLAYER_Z = 0.95;
+const DEALER_Z = -0.85;
+const CHIP_Z = 1.6;
 const CHIPS = [[100, 'black'], [50, 'blue'], [20, 'green'], [10, 'red'], [5, 'bone']];
 
 function newHand(bet) {
@@ -147,7 +157,7 @@ function newHand(bet) {
   anchor.position.set(0, 0, PLAYER_Z);
   T.add(anchor);
   const h = { cards: [], meshes: [], bet, x: 0, chips: [], anchor, doubled: false, splitAces: false };
-  h.tag = T.tag(anchor, '', { offset: [0, 0, -0.62], cls: 'tag--hand' });
+  h.tag = T.tag(anchor, '', { offset: [0, 0, -0.6], cls: 'tag--hand' });
   return h;
 }
 const cardPos = (h, i) => [h.x - 0.2 + i * 0.3, undefined, PLAYER_Z - i * 0.03];
@@ -159,7 +169,7 @@ function placeChips(h) {
   let n = 0;
   for (const [v, color] of CHIPS) {
     while (left >= v && n < 14) {
-      h.chips.push(T.add(T.chip(color, [h.x, n * 0.045, CHIP_Z])));
+      h.chips.push(T.add(T.chip(color, [h.x, n * 0.042, CHIP_Z])));
       left -= v;
       n++;
     }
@@ -194,23 +204,22 @@ async function hit(h, sideways = false) {
 
 // --- Koç -------------------------------------------------------------------
 function grade(cards, up, chosen, opts) {
-  const dev = S.devs ? deviation(cards, up.rank, tc(), opts) : null;
+  const dev = OPT.devs ? deviation(cards, up.rank, tc(), opts) : null;
   const rec = dev?.action ?? bestAction(cards, up.rank, opts);
   S.dec++;
   const ok = chosen === rec;
   if (ok) S.good++;
-  if (S.coach) {
-    msg(ok
-      ? `Doğru hamle${dev ? ` (sapma: ${dev.note})` : ''}.`
-      : `Koç: burada doğrusu **${ACTION_NAMES[rec]}**${dev ? `. Sapma: ${dev.note}` : ', temel stratejiye göre'}.`);
+  if (OPT.coach) {
+    const why = dev ? `Sayıma göre sapma: ${dev.note}.` : explainAction(cards, up.rank, rec);
+    msg(ok ? `Doğru hamle. <span class="g-why">${why}</span>` : `Koç: burada doğrusu **${ACTION_NAMES[rec]}**. <span class="g-why">${why}</span>`);
   }
   updateHud();
 }
 
 // --- Bir el ----------------------------------------------------------------
 async function round() {
-  if (shoe.length < CUT) {
-    msg('Kesme kartı geldi. Krupiye altı desteyi karıştırıyor; **sayım sıfırdan başlar**.');
+  if (shoe.length < shoeSize * (1 - OPT.penetration / 100) || shoe.length < 20) {
+    msg('**Kesme kartı** geldi: kumarhaneler destelerin hepsini dağıtmaz, belli bir yerde durup karıştırır. Yeni destelerle **sayım sıfırdan başlar**.');
     shuffleShoe();
     await T.wait(1.2);
   }
@@ -218,16 +227,20 @@ async function round() {
   // Bahis
   for (;;) {
     if (S.bank < UNIT) {
-      msg('Kasan bitti. Bu bir antrenman; yeniden başlayabilirsin.');
-      await choose([{ id: 'r', label: 'Kasayı 1.000 ile yenile', key: 'r', cls: 'g-btn--main' }]);
-      S.bank = 1000;
+      msg('Kasan bitti. Bu bir antrenman; gerçek para yok, yeniden başlayabilirsin.');
+      await choose([{ id: 'r', label: `Kasayı ${money(OPT.startBank)} ile yenile`, key: 'r', cls: 'g-btn--main' }]);
+      S.bank = OPT.startBank;
       persist();
       updateHud();
     }
     while (S.bet > S.bank) S.bet = BETS.filter((b) => b <= S.bank).pop() ?? UNIT;
     const sug = UNIT * betUnits(tc());
-    const hint = S.showCount && S.coach;
-    msg(hint ? `Bahsini seç. Gerçek sayım **${fmtCount(tc())}**, önerilen bahis **${money(sug)}**.` : 'Bahsini seç ve dağıt.');
+    const hint = OPT.showCount && OPT.coach;
+    msg(S.hands === 0 && !hint
+      ? 'Önce **bahsini** seç: bu elde ortaya koyduğun miktar. Kazanırsan bahsin kadar kazanırsın, kaybedersen bahsin gider. Sonra **Dağıt**.'
+      : hint
+        ? `Bahsini seç. Gerçek sayım **${fmtCount(tc())}**, bu yüzden önerilen bahis **${money(sug)}** (altı çizili fiş). Sayım yükseldikçe bahis büyür.`
+        : 'Bahsini seç ve dağıt.');
     const id = await choose([
       ...BETS.map((v) => ({ id: `b${v}`, label: money(v), disabled: v > S.bank, cls: `${v === S.bet ? 'is-on' : ''} ${hint && v === sug ? 'is-sug' : ''}` })),
       { id: 'deal', label: 'Dağıt', key: ' ', cls: 'g-btn--main' },
@@ -237,7 +250,7 @@ async function round() {
     updateHud();
   }
 
-  const betHint = S.showCount && S.coach && S.bet !== UNIT * betUnits(tc());
+  const betHint = OPT.showCount && OPT.coach && S.bet !== UNIT * betUnits(tc());
   const sugAtDeal = UNIT * betUnits(tc());
   S.bank -= S.bet;
   updateHud();
@@ -246,7 +259,7 @@ async function round() {
   const dealer = { cards: [], meshes: [] };
   const dAnchor = T.add(new THREE.Object3D());
   dAnchor.position.set(0, 0, DEALER_Z);
-  const dTag = T.tag(dAnchor, '', { offset: [0, 0, -0.62], cls: 'tag--hand' });
+  const dTag = T.tag(dAnchor, '', { offset: [0, 0, -0.56], cls: 'tag--hand', align: 'bottom' });
   const dealerCard = async (faceUp = true) => {
     const card = shoe.pop();
     const i = dealer.cards.length;
@@ -286,7 +299,7 @@ async function round() {
     }
     S.dec++;
     if ((id === 'yes') === want) S.good++;
-    if (S.coach) msg(((id === 'yes') === want ? 'Doğru. ' : 'Koç: ') + (want ? 'Gerçek sayım +3 ve üstündeyken sigorta kârlıdır.' : 'Sigorta, gerçek sayım +3\'ün altında uzun vadede kaybettirir.'));
+    if (OPT.coach) msg(((id === 'yes') === want ? 'Doğru. ' : 'Koç: ') + (want ? 'Gerçek sayım +3 ve üstündeyken sigorta kârlıdır.' : 'Sigorta, gerçek sayım +3\'ün altında uzun vadede kaybettirir.'));
     updateHud();
   }
 
@@ -410,30 +423,32 @@ async function finish(text) {
   persist();
   updateHud();
   const prev = $('g-msg').textContent;
-  msg(S.coach && prev && !prev.startsWith('Önerilen') ? `${text} <span class="g-prev">${fmt(prev)}</span>` : text);
-  if (S.quiz && S.hands % 5 === 0) {
+  msg(OPT.coach && prev && !prev.startsWith('Önerilen') ? `${text} <span class="g-prev">${fmt(prev)}</span>` : text);
+  if (OPT.quizEvery && S.hands % OPT.quizEvery === 0) {
     await T.wait(0.6);
     const v = await askCount();
     msg(v === rc ? `Doğru, akan sayım **${fmtCount(rc)}**.` : `Akan sayım **${fmtCount(rc)}**, sen ${fmtCount(v)} dedin.`);
   }
   await choose([{ id: 'next', label: 'Yeni el', key: ' ', cls: 'g-btn--main' }]);
   await T.clear({ duration: 0.3, to: [-2.55, 0.2, -0.95] });
-  tray.userData.setHeight((DECKS * 52 - shoe.length) / 52);
+  tray.userData.setHeight((shoeSize - shoe.length) / 52);
 }
 
 // --- Ayarlar ---------------------------------------------------------------
-const opts = { 'o-show': 'showCount', 'o-coach': 'coach', 'o-devs': 'devs', 'o-quiz': 'quiz' };
-for (const [id, key] of Object.entries(opts)) {
+const toggles = { 'o-show': 'showCount', 'o-coach': 'coach', 'o-devs': 'devs' };
+for (const [id, key] of Object.entries(toggles)) {
   const el = $(id);
-  el.checked = S[key];
+  el.checked = OPT[key];
   el.addEventListener('change', () => {
-    S[key] = el.checked;
-    persist();
+    settings.set(key, el.checked);
     updateHud();
   });
 }
+const quizBox = $('o-quiz');
+quizBox.checked = !!OPT.quizEvery;
+quizBox.addEventListener('change', () => settings.set('quizEvery', quizBox.checked ? 5 : 0));
 $('g-reset').addEventListener('click', () => {
-  Object.assign(S, { bank: 1000, net: 0, hands: 0, dec: 0, good: 0 });
+  Object.assign(S, { bank: OPT.startBank, net: 0, hands: 0, dec: 0, good: 0 });
   persist();
   updateHud();
 });

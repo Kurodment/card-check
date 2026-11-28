@@ -1,7 +1,7 @@
 import '../style.css';
 import './school.css';
 import { mountLayout } from '../layout.js';
-import { createTable, pixelPref } from '../three/table.js';
+import { createTable } from '../three/table.js';
 import { Lesson, Abort } from '../school/engine.js';
 import { buildStations, layoutStations, progress, STATIONS } from '../school/hub.js';
 import deste from '../school/modules/deste.js';
@@ -51,7 +51,7 @@ function drawTags() {
   for (const s of stations) {
     let t = stationTags.get(s.id);
     if (!t) {
-      t = T.tag(s.group, '', { offset: [0, 0.35, 0], cls: 'tag--station' });
+      t = T.tag(s.group, '', { offset: s.tagOffset, cls: 'tag--station', align: s.tagAlign });
       t.el.addEventListener('click', () => openPanel(s));
       stationTags.set(s.id, t);
     }
@@ -216,12 +216,3 @@ async function sit() {
   L.hide();
 }
 $('intro-sit').addEventListener('click', sit);
-
-// Piksel efekti ayarı
-const pixBtn = $('pixel-toggle');
-pixBtn.setAttribute('aria-pressed', String(pixelPref.get()));
-pixBtn.textContent = pixelPref.get() ? 'Piksel efekti: açık' : 'Piksel efekti: kapalı';
-pixBtn.addEventListener('click', () => {
-  pixelPref.set(!pixelPref.get());
-  location.reload();
-});
