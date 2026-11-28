@@ -100,7 +100,7 @@ Amaç: odanın daha canlı, daha "yaşayan" hissettirmesi (özgün tasarımla).
 - [x] **Son seslendirme:** kullanıcı kararıyla (28 Kasım) kapsam değişti: Temel strateji, Poker stratejisi, Sapmalar, Kasa ve risk, Masada sayma ve El okuma dersleri eski kayıtlar ve tarayıcı sesiyle kalıyor; yeniden kayıt yapılmayacak. Bu yüzden eski kayıtlar silinmez (`--prune` çalıştırma).
 - [x] Son bir tam tur: bütün sayfalar, iki mobil boyut, bütün dersler otomatik koşuda.
 
-**Bitti sayılma:** Lighthouse'ta performans, erişilebilirlik ve en iyi uygulamalar 90 üstü; ses kapsamı kullanıcı kararına göre (yukarıda).
+**Bitti sayılma:** Lighthouse'ta (masaüstü ölçümü; kullanıcı kararı, 28 Kasım) performans, erişilebilirlik ve en iyi uygulamalar 90 üstü; ses kapsamı kullanıcı kararına göre (yukarıda). Telefon ölçümü bilgi olarak notlarda.
 
 ---
 
