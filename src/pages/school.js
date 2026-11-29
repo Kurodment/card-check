@@ -36,7 +36,7 @@ const dom = {
   note: $('dialog-note'),
 };
 
-const T = await createTable($('stage'), { camera: [0, 3.4, 7.8], target: [0, 0.3, 0] });
+const T = await createTable($('stage'), { camera: [0, 3.4, 7.8], target: [0, 0.3, 0], vices: false });
 const stations = buildStations(T);
 
 // Kazanılan rozetler masanın ön kenarında madalyon olarak durur

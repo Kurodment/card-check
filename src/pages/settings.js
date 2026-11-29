@@ -19,7 +19,7 @@ const GROUPS = [
       { key: 'animSpeed', type: 'select', label: 'Kart animasyon hızı', options: [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']] },
       { key: 'room', type: 'toggle', label: 'Oda ayrıntıları', hint: 'Krupiyenin elleri, lamba ışığındaki toz, kül tablası, bardak ve duvar saati. Yavaş bir cihazda kapatmak akıcılığı artırır.' },
       { key: 'habits', type: 'toggle', label: 'Krupiyenin molaları', hint: 'Krupiye boş kaldığında arada bir sigarasından bir nefes çeker ya da birasından bir yudum alır. Oda ayrıntıları açıkken görünür.' },
-      { key: 'vices', type: 'toggle', label: 'Senin içkin ve sigaran', hint: 'Masanın sağ ön köşesindeki bira, viski, sigara ve puro. Tıklayınca kullanırsın: içki görüntüyü bir süre sallar, duman odayı bulandırır, yanında kumarhanelerle ilgili kısa bir bilgi çıkar.' },
+      { key: 'vices', type: 'toggle', label: 'Senin içkin ve sigaran', hint: 'Oyun masalarındaki bira, viski, sigara ve puro (ana sayfada çıkmaz). Hangilerinin duracağını ve yerlerini masadaki "İçki · sigara" düğmesinden seçersin. Tıklayınca kullanırsın: içki görüntüyü bir süre sallar, duman odayı bulandırır, yanında kumarhanelerle ilgili kısa bir bilgi çıkar.' },
       { key: 'cinematic', type: 'toggle', label: 'Kamera vurguları', hint: 'Blackjack ya da büyük bir kazanç gibi önemli anlarda kamera hafifçe yaklaşır.' },
     ],
   },

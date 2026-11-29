@@ -35,6 +35,8 @@ export const DEFAULTS = {
   room: true,
   habits: true,
   vices: true,
+  viceItems: { bira: true, viski: true, sigara: true, puro: true }, // masadaki içki ve sigaralar
+  viceLayout: null, // eşyaların masadaki yerleri (null = varsayılan)
   cinematic: true,
   voiceRoom: true,
   pokerBots: 4,

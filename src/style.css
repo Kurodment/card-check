@@ -258,3 +258,43 @@ input[type='range'] { accent-color: var(--blood-hi); width: 100%; }
 .vice-note.is-on { opacity: 1; transform: none; }
 .vice-note b { display: block; color: var(--sodium); font-weight: 400; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
 @media (prefers-reduced-motion: reduce) { .vice-note { transition: none; } }
+
+/* Masandakiler: içki ve sigara seçimi, yer değiştirme */
+.vice-ui {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 35;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-family: var(--pixel);
+}
+.vice-ui[hidden] { display: none; }
+.vice-ui button {
+  font: inherit;
+  font-size: 1.15rem;
+  color: #e6dcc4;
+  background: rgba(14, 11, 9, 0.9);
+  border: 1px solid rgba(226, 180, 90, 0.35);
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+.vice-ui button:hover { border-color: var(--sodium); }
+.vice-ui button:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; }
+.vice-ui__panel {
+  width: 15rem;
+  padding: 0.7rem;
+  background: rgba(14, 11, 9, 0.94);
+  border: 1px solid rgba(226, 180, 90, 0.35);
+  display: grid;
+  gap: 0.5rem;
+}
+.vice-ui__panel[hidden] { display: none; }
+.vice-ui__title { margin: 0; color: var(--sodium); letter-spacing: 0.08em; font-size: 1.2rem; }
+.vice-ui__chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.vice-ui [aria-pressed='true'] { background: #5a1a14; border-color: var(--sodium); }
+.vice-ui [data-item][aria-pressed='false'] { opacity: 0.55; text-decoration: line-through; }
+.vice-ui__hint { margin: 0; font-size: 1.05rem; line-height: 1.15; color: #b9ad94; }
+canvas.is-arranging { touch-action: none; }

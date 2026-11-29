@@ -461,7 +461,7 @@ export function addVices({ scene, camera, at = [2.45, 0, 0.95] }) {
   const whisky = tumbler();
   whisky.position.set(-0.45, 0, -0.55);
   const tray = ashtray();
-  const ASH = V(0.25, 0, 0.45);
+  const ASH = V(0.25, 0, 0.45); // küllüğün yeri (taşınabilir)
   tray.position.copy(ASH);
   const smokes = pack();
   smokes.position.set(-0.95, PACK.d / 2, 0.55);
@@ -1026,14 +1026,65 @@ export function addVices({ scene, camera, at = [2.45, 0, 0.95] }) {
       }
       sys.update(dt, { life, lift: 0.05, drag: 0.4, maxOpacity: 0.16 });
     };
-    trail(trailCig, cig.visible && cu.lit, cig, 2.6, 7);
-    trail(trailCigar, pu.lit > 0, stogie, 3.2, 7);
+    trail(trailCig, cig.visible && cu.lit && smokes.visible, cig, 2.6, 7);
+    trail(trailCigar, pu.lit > 0 && stogie.visible, stogie, 3.2, 7);
     // Wobble: duman hafifçe kıvrılsın
     if (puffOpacity > 0) {
       puffOpacity = Math.max(0, puffOpacity - dt * 0.09);
       puff.mat.size += dt * 0.035;
     }
     if (!puff.update(dt, { life: 3.2, lift: 0.07, drag: 1.1, maxOpacity: puffOpacity })) puffOpacity = 0;
+  }
+
+  // --- Seçim ve yerleşim (Masandakiler paneli) ---
+  const shown = { bira: true, viski: true, sigara: true, puro: true };
+  function applyShown() {
+    beer.visible = shown.bira;
+    caps.forEach((c) => (c.m.visible = shown.bira));
+    whisky.visible = shown.viski;
+    smokes.visible = shown.sigara;
+    cig.visible = shown.sigara && cigInTray;
+    stogie.visible = shown.puro;
+    tray.visible = shown.sigara || shown.puro;
+    butts.forEach((b) => (b.visible = tray.visible));
+    zippo.visible = shown.sigara || shown.puro;
+  }
+  const movers = { bira: beer, viski: whisky, sigara: smokes, cakmak: zippo, kulluk: tray };
+  const moverOf = new Map(Object.entries(movers).map(([k, o]) => [o, k]));
+  moverOf.set(stogie, 'kulluk');
+  moverOf.set(cig, 'kulluk');
+  const defaults = Object.fromEntries(Object.entries(movers).map(([k, o]) => [k, [o.position.x, o.position.z]]));
+  /** Masanın içinde kalsın (dünya koordinatı, kenarlardan biraz içeride) */
+  const clampWorld = (p) => {
+    p.x = Math.max(-2.95, Math.min(2.95, p.x));
+    p.z = Math.max(-1.5, Math.min(1.55, p.z));
+    return p;
+  };
+  function place(key, x, z) {
+    const o = movers[key];
+    const w = clampWorld(root.localToWorld(V(x, 0, z)));
+    const l = root.worldToLocal(w);
+    const dx = l.x - o.position.x;
+    const dz = l.z - o.position.z;
+    o.position.x = l.x;
+    o.position.z = l.z;
+    if (key === 'kulluk') {
+      ASH.set(l.x, 0, l.z);
+      setHome(stogie, ashRest('cigar'));
+      if (!anim || anim.id !== 'puro') {
+        stogie.position.copy(homes.get(stogie).pos);
+        stogie.quaternion.copy(homes.get(stogie).quat);
+      }
+      if (cigInTray) {
+        const r = ashRest('cig');
+        cig.position.copy(r.pos);
+        cig.quaternion.copy(r.quat);
+      }
+      butts.forEach((b) => {
+        b.position.x += dx;
+        b.position.z += dz;
+      });
+    } else homes.get(o).pos.copy(o.position);
   }
 
   /** Işın bir nesneye değiyorsa onun adını döndür */
@@ -1055,6 +1106,39 @@ export function addVices({ scene, camera, at = [2.45, 0, 0.95] }) {
     use,
     state,
     items: ITEMS,
+    /** Hangi eşyalar masada: { bira, viski, sigara, puro } */
+    setShown(o) {
+      Object.assign(shown, o);
+      applyShown();
+    },
+    /** Taşıma modunda ışının değdiği taşınabilir eşya */
+    pick(ray) {
+      if (!root.visible || anim) return null;
+      const targets = [...moverOf.keys()].filter((o) => o.visible);
+      for (const h of ray.intersectObjects(targets, true)) {
+        let o = h.object;
+        while (o && !moverOf.has(o)) o = o.parent;
+        if (o) return moverOf.get(o);
+      }
+      return null;
+    },
+    moverObject: (key) => movers[key],
+    /** Eşyayı masadaki bir dünya noktasına taşı */
+    moveTo(key, world) {
+      if (anim) return;
+      const l = root.worldToLocal(world.clone());
+      place(key, l.x, l.z);
+    },
+    get layout() {
+      return Object.fromEntries(Object.entries(movers).map(([k, o]) => [k, [+o.position.x.toFixed(3), +o.position.z.toFixed(3)]]));
+    },
+    set layout(l) {
+      if (anim) return;
+      for (const k of Object.keys(movers)) {
+        const v = l?.[k] ?? defaults[k];
+        if (Array.isArray(v)) place(k, v[0], v[1]);
+      }
+    },
     objectOf: (id) => (id === 'sigara' && cigInTray ? cig : objects[id]),
     /** Üstüne gelince çıkan adın dünya koordinatlarındaki yüksekliği */
     tagOffset: (id) => [0, (id === 'sigara' && cigInTray ? 0.45 : TAG_Y[id] ?? 0.5) * K, 0],

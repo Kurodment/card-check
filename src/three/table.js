@@ -236,11 +236,24 @@ export async function createTable(container, opts = {}) {
   settings.onChange((k) => {
     if (!k || k === 'room') room.visible = settings.get('room');
     if (!k || k === 'habits') room.habits = settings.get('habits');
-    if (!k || k === 'vices') vices.visible = settings.get('vices');
+    if (!k || k === 'vices') {
+      vices.visible = vicesOn && settings.get('vices');
+      viceUi?.sync();
+    }
+    if (!k || k === 'viceItems') {
+      vices.setShown(settings.get('viceItems') || {});
+      viceUi?.sync();
+    }
+    if (!k) vices.layout = settings.get('viceLayout');
   });
-  // Oyuncunun köşesi: bira, viski, sigara, puro
-  const vices = addVices({ scene, camera, at: vicesAt });
-  vices.visible = settings.get('vices');
+  // Oyuncunun köşesi: bira, viski, sigara, puro (vices: false olan sayfada hiç çıkmaz)
+  const vicesOn = vicesAt !== false;
+  let viceEdit = false;
+  const vices = addVices({ scene, camera, at: vicesOn ? vicesAt : undefined });
+  const viceUi = vicesOn ? buildViceUi() : null;
+  vices.visible = vicesOn && settings.get('vices');
+  vices.setShown(settings.get('viceItems') || {});
+  if (settings.get('viceLayout')) vices.layout = settings.get('viceLayout');
   vices.onFact = showViceNote;
   if (import.meta.env?.DEV) window.__vices = vices; // geliştirirken denemek için
   const rim = new THREE.PointLight(0x7a1a14, 6, 4, 2);
@@ -455,6 +468,69 @@ export async function createTable(container, opts = {}) {
     }
   }
 
+  // --- Masandakiler paneli: hangi içki ve sigaralar masada, yerleri nerede ----------
+  function buildViceUi() {
+    const ITEMS = [['bira', 'Bira'], ['viski', 'Viski'], ['sigara', 'Sigara'], ['puro', 'Puro']];
+    const wrap = document.createElement('div');
+    wrap.className = 'vice-ui';
+    wrap.innerHTML = `
+      <button type="button" class="vice-ui__open" aria-expanded="false" aria-controls="vice-ui-panel">İçki · sigara</button>
+      <div class="vice-ui__panel" id="vice-ui-panel" hidden>
+        <p class="vice-ui__title">Masandakiler</p>
+        <div class="vice-ui__chips">${ITEMS.map(([k, n]) => `<button type="button" data-item="${k}" aria-pressed="true">${n}</button>`).join('')}</div>
+        <button type="button" class="vice-ui__move" aria-pressed="false">Yerlerini değiştir</button>
+        <p class="vice-ui__hint" hidden>Eşyayı tutup masada sürükle. Bitince yine bu düğmeye bas.</p>
+        <button type="button" class="vice-ui__reset">Varsayılan yerler</button>
+      </div>`;
+    document.body.appendChild(wrap);
+    const open = wrap.querySelector('.vice-ui__open');
+    const panel = wrap.querySelector('.vice-ui__panel');
+    const move = wrap.querySelector('.vice-ui__move');
+    const hint = wrap.querySelector('.vice-ui__hint');
+    const setEdit = (on) => {
+      viceEdit = on;
+      move.setAttribute('aria-pressed', String(on));
+      hint.hidden = !on;
+      canvas.classList.toggle('is-arranging', on);
+      if (!on) canvas.style.cursor = '';
+    };
+    open.addEventListener('click', () => {
+      const show = panel.hidden;
+      panel.hidden = !show;
+      open.setAttribute('aria-expanded', String(show));
+      if (!show) setEdit(false);
+    });
+    wrap.querySelectorAll('[data-item]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const cur = { bira: true, viski: true, sigara: true, puro: true, ...settings.get('viceItems') };
+        cur[b.dataset.item] = !cur[b.dataset.item];
+        settings.set('viceItems', cur);
+      }),
+    );
+    move.addEventListener('click', () => setEdit(!viceEdit));
+    wrap.querySelector('.vice-ui__reset').addEventListener('click', () => {
+      settings.set('viceLayout', null);
+      vices.layout = null;
+    });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && viceEdit) setEdit(false);
+    });
+    const sync = () => {
+      const on = settings.get('vices');
+      wrap.hidden = !on;
+      if (!on) setEdit(false);
+      const cur = { bira: true, viski: true, sigara: true, puro: true, ...settings.get('viceItems') };
+      wrap.querySelectorAll('[data-item]').forEach((b) => b.setAttribute('aria-pressed', String(!!cur[b.dataset.item])));
+    };
+    sync();
+    return { sync };
+  }
+  // Taşıma: eşyayı masa düzleminde sürükle
+  const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const dragPoint = new THREE.Vector3();
+  let dragging = null;
+  const dragOffset = new THREE.Vector3();
+
   // --- Seçme (raycast) ------------------------------------------------------
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -479,8 +555,41 @@ export async function createTable(container, opts = {}) {
     }
     return null;
   }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!viceEdit) return;
+    aim(e);
+    const k = vices.pick(ray);
+    if (!k) return;
+    dragging = k;
+    // Tutulan nokta ile eşyanın tabanı arasındaki fark korunur, eşya imlecin altına zıplamaz
+    vices.moverObject(k).getWorldPosition(dragOffset);
+    if (ray.ray.intersectPlane(tablePlane, dragPoint)) dragOffset.sub(dragPoint).setY(0);
+    else dragOffset.set(0, 0, 0);
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = null;
+    settings.set('viceLayout', vices.layout);
+    canvas.style.cursor = 'grab';
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('pointermove', (e) => {
     aim(e);
+    if (viceEdit) {
+      if (viceTag) { viceTag.remove(); viceTag = null; }
+      if (dragging) {
+        if (ray.ray.intersectPlane(tablePlane, dragPoint)) {
+          vices.moveTo(dragging, dragPoint.add(dragOffset));
+        }
+        return;
+      }
+      canvas.style.cursor = vices.pick(ray) ? 'grab' : '';
+      return;
+    }
     const v = vices.hit(ray);
     if (v) {
       if (viceTag?.id !== v) {
@@ -503,6 +612,7 @@ export async function createTable(container, opts = {}) {
     if (hovered) { hovered = null; hoverHandler?.(null, null); }
   });
   canvas.addEventListener('click', (e) => {
+    if (viceEdit) return; // taşıma modunda tıklama hiçbir şeyi kullanmaz
     aim(e);
     const v = vices.hit(ray);
     if (v) {
