@@ -142,6 +142,41 @@ export const sfx = {
       burst({ type: 'lowpass', freq: rnd(320, 420), freqTo: 160, q: 4, gain: 0.16, attack: 0.01, dur: 0.12, delay });
     }
   },
+  /** Şişe kapağı: "pıt" diye açılır, gaz fışşş eder */
+  pop() {
+    if (!ready()) return;
+    burst({ type: 'bandpass', freq: 1500, freqTo: 700, q: 2.5, gain: 0.32, attack: 0.001, dur: 0.05 });
+    tone({ type: 'triangle', freq: 820, freqTo: 380, gain: 0.12, attack: 0.001, dur: 0.07 });
+    burst({ type: 'highpass', freq: 5200, freqTo: 3200, q: 0.7, gain: 0.12, attack: 0.01, dur: 0.75, delay: 0.03 });
+  },
+  /** Metal kapağın masaya düşüp sekmesi (tekrar sayısı kadar) */
+  capTink(n = 0) {
+    if (!ready()) return;
+    const g = 0.09 / (1 + n);
+    tone({ freq: rnd(3100, 3600), gain: g, attack: 0.001, dur: 0.12 });
+    tone({ freq: rnd(5200, 5900), gain: g * 0.5, attack: 0.001, dur: 0.08 });
+  },
+  /** Bardakta buz şıngırtısı */
+  ice() {
+    if (!ready()) return;
+    for (const delay of [0, 0.14, 0.31, 0.52]) {
+      tone({ freq: rnd(2300, 3400), gain: 0.03, attack: 0.001, dur: 0.18, delay });
+      burst({ type: 'bandpass', freq: rnd(2500, 4000), q: 6, gain: 0.05, attack: 0.001, dur: 0.03, delay });
+    }
+  },
+  /** Metal çakmağın kapağı: açılış "ting"i ya da kapanış "tık"ı */
+  zippo(open = true) {
+    if (!ready()) return;
+    if (open) {
+      tone({ freq: rnd(2600, 2900), gain: 0.06, attack: 0.001, dur: 0.4 });
+      burst({ type: 'bandpass', freq: 3800, q: 3, gain: 0.12, attack: 0.001, dur: 0.03 });
+    } else burst({ type: 'bandpass', freq: 1800, q: 2, gain: 0.2, attack: 0.001, dur: 0.04 });
+  },
+  /** Küllükte söndürme */
+  stub() {
+    if (!ready()) return;
+    burst({ type: 'lowpass', freq: 900, q: 0.8, gain: 0.1, attack: 0.01, dur: 0.25 });
+  },
   /** Bardağın masaya konması */
   glass() {
     if (!ready()) return;

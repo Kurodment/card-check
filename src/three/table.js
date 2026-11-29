@@ -120,7 +120,7 @@ export async function createTable(container, opts = {}) {
     printZ = -1.0,
     shoe: showShoe = false,
     sign = 'KASA HEP KAZANIR',
-    vices: vicesAt = [2.75, 0, 1.15],
+    vices: vicesAt = [2.45, 0, 0.95],
   } = opts;
 
   await Promise.all([
@@ -242,6 +242,7 @@ export async function createTable(container, opts = {}) {
   const vices = addVices({ scene, camera, at: vicesAt });
   vices.visible = settings.get('vices');
   vices.onFact = showViceNote;
+  if (import.meta.env?.DEV) window.__vices = vices; // geliştirirken denemek için
   const rim = new THREE.PointLight(0x7a1a14, 6, 4, 2);
   rim.position.set(0.4, 2.0, -3.6);
   scene.add(rim);
@@ -484,7 +485,7 @@ export async function createTable(container, opts = {}) {
     if (v) {
       if (viceTag?.id !== v) {
         viceTag?.remove();
-        viceTag = tag(vices.objectOf(v), vices.items[v].name, { cls: 'tag--small', offset: [0, 0.4, 0] });
+        viceTag = tag(vices.objectOf(v), vices.items[v].name, { cls: 'tag--small', offset: vices.tagOffset(v) });
         viceTag.id = v;
       }
       canvas.style.cursor = 'pointer';
